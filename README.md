@@ -24,6 +24,10 @@ Para a chefia de seção do Ramo Filhotes:
 - financeiro, verba CMDCA e documentos pendentes;
 - **Pergunte**: assistente com Gemini que responde dúvidas da chefia usando só documentos oficiais (POR, Estatuto, Resoluções do CAN, políticas e manuais dos ramos) e mostra a fonte.
 
+## [Painel Caça ao Tesouro](painel-caca-ao-tesouro/)
+
+Monta caças ao tesouro prontas para imprimir para os cinco ramos, em três níveis de dificuldade: sinais de pista, códigos (Morse, Pigpen, César, Vigenère), coordenadas GPS e outras formas de esconder a pista, sempre com uma dica para dobrar no cartão. Gera o roteiro da chefia com as respostas, os cartões, a lista de materiais e o checklist de segurança, e permite atividades conjuntas de várias seções no mesmo percurso.
+
 ## Como usar
 
 Cada painel é independente e tem o próprio passo a passo de instalação no README da sua pasta. Os dois só precisam de uma conta Google do grupo e do login do Paxtu.
