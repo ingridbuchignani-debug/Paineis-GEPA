@@ -14,6 +14,7 @@ var DOCS_CONSULTA_ = [
   ['fil', 'Começando uma Ninhada', 'https://www.escoteiros.org.br/wp-content/uploads/2025/06/Comecando_uma_ninhada-3.pdf'],
   ['fil', 'Perfis de áreas - Ramo Filhotes', 'https://www.escoteiros.org.br/wp-content/uploads/2026/04/Perfis_de_areas_ramo_filhotes.docx.pdf'],
   ['fil', 'Programa de Suporte à Abertura de Ninhadas', 'https://www.escoteiros.org.br/wp-content/uploads/2026/07/Programa-de-Suporte-a-Abertura-de-Ninhadas.pdf'],
+  ['ram', 'Os primeiros meses de uma nova Tropa Escoteira', 'https://www.escoteiros.org.br/wp-content/uploads/2020/07/os_primeiros_meses_de_uma_nova_tropa_escoteira.pdf'],
   ['pe', 'Instruções para organização das Atividades Especiais', 'https://www.escoteiros.org.br/wp-content/uploads/2026/01/Instrucoes-para-organizacao-das-Atividade-Especiais-1.pdf'],
   ['pe', 'Política Nacional de Programa Educativo', 'https://escoteiros.org.br/wp-content/uploads/2020/07/Politica_nacional_de_programa_educativo-V4.pdf'],
   ['can', 'Resolução CAN 09-2025 - Cronograma da transição do Programa Educativo', 'https://www.escoteiros.org.br/wp-content/uploads/2025/09/Resolucao-CAN-09_2025-Altera-Resolucao-CAN-05_2025_Transicao-do-Programa-Educativo-da-UEB-1.pdf'],

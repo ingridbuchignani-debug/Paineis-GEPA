@@ -121,7 +121,7 @@ h3{font-size:16px;margin:14px 0 6px}
     </div>
     <div class="caixa naoimprime">
       <label>Achar a coordenada de um endereço (OpenStreetMap)</label>
-      <div style="display:flex;gap:8px"><input id="busca" placeholder="Ex.: Praça Coronel Moura, Botucatu"><button type="button" class="btn sec" onclick="buscar()">Buscar</button></div>
+      <div style="display:flex;gap:8px"><input id="busca" placeholder="Ex.: Praça da Matriz, sua cidade"><button type="button" class="btn sec" onclick="buscar()">Buscar</button></div>
       <div id="resBusca" class="ajuda"></div>
     </div>
     <div class="grid" style="margin-top:6px">
@@ -276,7 +276,7 @@ function cartaoTesouro(c){
 }
 
 /* ---------- desenhos (SVG) ---------- */
-var NOMES_SINAIS={caminho:'Caminho a seguir',obstaculo:'Salte o obstáculo',oculto:'Objeto oculto a N passos',espere:'Espere aqui',inicio:'Começo de pista',fim:'Fim de pista',evitar:'Caminho a evitar',perigo:'Perigo',reuniao:'Voltem ao ponto de reunião',voltei:'Voltei ao ponto de reunião',agua:'Água boa para beber',pressa:'Siga a toda pressa'};
+var NOMES_SINAIS={caminho:'Caminho a seguir',evitar:'Caminho a evitar',km2:'Siga dois quilômetros nesta direção (cada traço é 1 km)',obstaculo:'Salte o obstáculo',pressa:'Siga a toda pressa nesta direção',acampamento:'Acampamento nesta direção',perigo:'Perigo',voltei:'Voltei ao ponto de reunião',oculto:'Objeto oculto a N passos nesta direção',agua:'Água boa para beber',aguaMa:'Água má para beber',espere:'Espere-me aqui (o tempo vai no quadro)',reuniao:'Voltem todos ao ponto de reunião',dividiu:'Dois seguiram nesta direção e quatro na outra',socorro:'3 objetos em ordem: pedido de socorro',paz:'Paz (o jogo ainda não começou)',inicio:'Começo de pista',capim:'O capim amarrado indica a direção',guerra:'Guerra (o jogo já começou)',fim:'Fim de pista',pedras:'Em terreno pedregoso usam-se as pedras',gravetos:'Galhos e gravetos também servem para os sinais',pedra:'Pedra riscada com carvão ou outra pedra'};
 function sinal(t,n,w){w=w||60;var s='<svg width="'+w+'" height="'+(w*0.62)+'" viewBox="0 0 100 62" fill="none" stroke="#1d2b24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">',ar='<line x1="10" y1="31" x2="88" y2="31"/><polyline points="76,21 88,31 76,41"/>';
   var c={caminho:ar,obstaculo:ar+'<line x1="40" y1="22" x2="46" y2="40"/><line x1="50" y1="22" x2="56" y2="40"/>',
    oculto:'<rect x="8" y="14" width="34" height="34"/><text x="25" y="38" font-size="20" text-anchor="middle" fill="#1d2b24" stroke="none" font-family="Arial">'+(n||'')+'</text><line x1="42" y1="31" x2="88" y2="31"/><polyline points="78,23 88,31 78,39"/>',
@@ -288,7 +288,18 @@ function sinal(t,n,w){w=w||60;var s='<svg width="'+w+'" height="'+(w*0.62)+'" vi
    reuniao:'<circle cx="50" cy="31" r="24"/><circle cx="50" cy="31" r="4" fill="#1d2b24"/>',
    voltei:'<circle cx="30" cy="31" r="18"/><line x1="48" y1="31" x2="90" y2="31"/><polyline points="80,22 90,31 80,40"/>',
    agua:'<path d="M10 22 q10 -10 20 0 t20 0 t20 0 t20 0"/><path d="M10 40 q10 -10 20 0 t20 0 t20 0 t20 0"/>',
-   pressa:'<polygon points="12,31 34,9 56,31 34,53"/><path d="M34 9 q24 22 0 44"/><line x1="56" y1="31" x2="92" y2="31"/><polyline points="82,22 92,31 82,40"/>'}[t]||'';
+   pressa:'<polygon points="12,31 34,9 56,31 34,53"/><path d="M34 9 q24 22 0 44"/><line x1="56" y1="31" x2="92" y2="31"/><polyline points="82,22 92,31 82,40"/>',
+   km2:ar+'<line x1="44" y1="22" x2="40" y2="40"/><line x1="54" y1="22" x2="50" y2="40"/>',
+   acampamento:'<polygon points="30,14 52,52 8,52"/><line x1="30" y1="14" x2="30" y2="4"/><polyline points="30,4 38,7 30,10" fill="#1d2b24"/><line x1="52" y1="52" x2="90" y2="38"/><polyline points="78,34 90,38 81,47"/>',
+   aguaMa:'<path d="M10 22 q10 -10 20 0 t20 0 t20 0 t20 0"/><path d="M10 40 q10 -10 20 0 t20 0 t20 0 t20 0"/><line x1="26" y1="8" x2="74" y2="56"/><line x1="74" y1="8" x2="26" y2="56"/>',
+   dividiu:'<line x1="6" y1="36" x2="50" y2="36"/><line x1="50" y1="36" x2="88" y2="12"/><polyline points="76,10 88,12 82,22"/><line x1="50" y1="36" x2="88" y2="54"/><polyline points="77,57 88,54 82,45"/><line x1="70" y1="12" x2="74" y2="19"/><line x1="76" y1="9" x2="80" y2="16"/><line x1="66" y1="50" x2="70" y2="43"/><line x1="71" y1="52" x2="75" y2="45"/><line x1="76" y1="55" x2="80" y2="48"/><line x1="81" y1="57" x2="85" y2="50"/>',
+   socorro:'<ellipse cx="20" cy="36" rx="13" ry="9" fill="#8d8d8d"/><ellipse cx="50" cy="36" rx="13" ry="9" fill="#8d8d8d"/><ellipse cx="80" cy="36" rx="13" ry="9" fill="#8d8d8d"/>',
+   paz:'<polyline points="30,12 46,31 30,50"/><polyline points="44,12 60,31 44,50"/><polyline points="58,12 74,31 58,50"/>',
+   guerra:'<polyline points="20,12 36,31 20,50"/><polyline points="32,12 48,31 32,50"/><polyline points="80,12 64,31 80,50"/><polyline points="68,12 52,31 68,50"/>',
+   capim:'<path d="M30 58 q4 -30 26 -40"/><path d="M42 58 q2 -28 18 -42"/><path d="M54 58 q0 -26 12 -44"/><path d="M60 16 q14 -6 30 -4" /><line x1="52" y1="28" x2="64" y2="26" stroke="#c9a400" stroke-width="5"/><polyline points="82,6 92,12 82,18"/>',
+   pedras:'<circle cx="10" cy="31" r="4" fill="#8d8d8d"/><circle cx="24" cy="31" r="4" fill="#8d8d8d"/><circle cx="38" cy="31" r="4" fill="#8d8d8d"/><circle cx="52" cy="31" r="4" fill="#8d8d8d"/><circle cx="66" cy="31" r="4" fill="#8d8d8d"/><circle cx="74" cy="20" r="4" fill="#8d8d8d"/><circle cx="74" cy="42" r="4" fill="#8d8d8d"/><circle cx="84" cy="31" r="4" fill="#8d8d8d"/>',
+   gravetos:'<line x1="6" y1="34" x2="86" y2="30" stroke="#8d6e63" stroke-width="6"/><line x1="86" y1="30" x2="70" y2="18" stroke="#8d6e63" stroke-width="5"/><line x1="86" y1="30" x2="72" y2="44" stroke="#8d6e63" stroke-width="5"/>',
+   pedra:'<path d="M6 58 q6 -48 44 -52 q40 2 44 52 z" fill="#9e9e9e"/><line x1="26" y1="36" x2="70" y2="36" stroke="#f2b705" stroke-width="6"/><polyline points="60,26 72,36 60,46" stroke="#f2b705" stroke-width="6"/>'}[t]||'';
   return s+c+'</svg>'}
 function picto(t){var s='<svg width="190" height="150" viewBox="0 0 190 150" stroke="#1d2b24" stroke-width="4" stroke-linejoin="round" fill="none">',c={
   arvore:'<rect x="84" y="88" width="22" height="52" fill="#8d6e63"/><circle cx="95" cy="60" r="42" fill="#66bb6a"/>',

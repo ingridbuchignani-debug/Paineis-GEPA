@@ -13,6 +13,28 @@ function termosC_(q) {
     .map(function (w) { return /^\d+$/.test(w) ? w : (w.length > 5 ? w.slice(0, w.length - 2) : w); });
 }
 
+/* Documentos antigos com trechos em conflito com o POR 2025, o Estatuto 2024 e os manuais dos ramos
+   (mapeamento do Guia Decola, atualizado em 25/11/2026). Continuam na base, mas valem menos na busca
+   e o assistente avisa quando citar um deles. */
+var DESATUALIZADOS_ = [
+  [/programa educativo/i, /pol[ií]tica nacional/i, 'crítico: fala em quatro ramos e Pioneiro até 21 anos; o POR 2025 inclui o Ramo Filhotes e vai até 22 anos incompletos'],
+  [/cerim[oô]nias escoteiras|cerim[oô]nia de integra/i, null, 'crítico: sem cerimônias do Ramo Filhotes; "Período Introdutório" e "Cerimônia de Integração" viraram Período de Acolhida e Cerimônia de Acolhida'],
+  [/padr[oõ]es de atividades/i, null, 'crítico: o campo fixo na ficha para saídas da sede contraria a Regra 141 do POR'],
+  [/envolvimento juvenil/i, null, 'moderado: usa quatro ramos e a faixa de 6,5 a 21 anos'],
+  [/c[oó]digo de conduta/i, null, 'moderado: cita um Comitê de Integridade que o Estatuto 2024 não prevê'],
+  [/governan[cç]a institucional/i, null, 'moderado: a composição da Assembleia mudou no Estatuto 2024'],
+  [/nacional de adultos/i, null, 'moderado: referências antigas e sem a linha de formação do Ramo Filhotes'],
+  [/entrevista por compet/i, null, 'moderado: sem o Ramo Filhotes e com Pioneiro até 21 anos'],
+  [/redes sociais/i, null, 'moderado: anterior à Regra 016 do POR 2025'],
+  [/assessoria de imprensa/i, null, 'moderado: usa a faixa de 6,5 a 21 anos'],
+  [/grupo escoteiro padrinho|boas pr[aá]ticas para grupo/i, null, 'moderado: sem a Ninhada; a DEN 02/2026 substitui a DEN 7/2021']
+];
+function desatualizado_(titulo) {
+  var t = String(titulo || '');
+  for (var i = 0; i < DESATUALIZADOS_.length; i++) { var d = DESATUALIZADOS_[i]; if (d[0].test(t) && (!d[1] || d[1].test(t))) return d[2]; }
+  return '';
+}
+
 function perguntarConsulta(pergunta) {
   var email = exigir_(), q = String(pergunta || '').trim();
   if (q.length < 5) throw new Error('Escreva a pergunta.');
@@ -30,15 +52,16 @@ function perguntarConsulta(pergunta) {
     termos.forEach(function (t, k) { var n = d.split(t).length - 1; if (n) { achou++; s += (1 + Math.log(n)) * idf[k]; } });
     if (/regra|art/.test(normC_(q)) && v[i][2]) termos.forEach(function (t) { if (/^\d+$/.test(t) && normC_(v[i][2]).indexOf(t) >= 0) s += 8; });
     return { i: i, s: s * (achou / termos.length + 0.5) };
-  }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 8);
+  }).map(function (x) { if (x.s > 0 && desatualizado_(v[x.i][0])) x.s *= 0.5; return x; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 8);
 
   var hoje = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy');
-  var fontes = sc.map(function (x, n) { var r = v[x.i]; return { n: n + 1, doc: r[0], ref: r[2], fonte: r[4], arquivo: r[5], texto: r[3] }; });
-  var ctx = fontes.length ? fontes.map(function (f) { return '[' + f.n + '] ' + f.doc + (f.ref ? ' (' + f.ref + ')' : '') + '\n' + f.texto; }).join('\n\n---\n\n') : '(nenhum trecho encontrado)';
+  var fontes = sc.map(function (x, n) { var r = v[x.i]; return { n: n + 1, doc: r[0], ref: r[2], fonte: r[4], arquivo: r[5], texto: r[3], velho: desatualizado_(r[0]) }; });
+  var ctx = fontes.length ? fontes.map(function (f) { return '[' + f.n + '] ' + f.doc + (f.ref ? ' (' + f.ref + ')' : '') + (f.velho ? ' [DOCUMENTO DESATUALIZADO, ' + f.velho + ']' : '') + '\n' + f.texto; }).join('\n\n---\n\n') : '(nenhum trecho encontrado)';
   var sistema = 'Você é o assistente de consulta da chefia do Ramo Filhotes do ' + CONFIG.NOME_GRUPO + ', de ' + CONFIG.CIDADE + '. Hoje é ' + hoje + '.\n' +
     'Responda em português do Brasil, de forma direta e curta, usando SOMENTE os trechos numerados fornecidos. Cite a fonte de cada afirmação com o número entre colchetes, por exemplo [2], e diga o documento e a regra ou artigo quando estiverem no trecho.\n' +
     'Se os trechos não trouxerem a resposta, diga claramente que não encontrou isso nos documentos consultados e sugira a quem perguntar (diretoria do grupo ou Escritório Regional). Nunca invente regras, números de artigos, datas ou valores.\n' +
     'Resoluções do CAN mais recentes alteram o POR: quando houver trecho de resolução sobre o mesmo assunto, ela prevalece, e avise isso.\n' +
+    'Alguns trechos vêm marcados como DOCUMENTO DESATUALIZADO. Prefira sempre o POR 2025, o Estatuto 2024, as resoluções recentes e os documentos do Ramo Filhotes. Só use um trecho desatualizado se nenhum outro tratar do assunto, e então avise que o documento é antigo e pode estar em conflito com as regras atuais.\n' +
     'Não use emojis nem travessão (—). Escreva datas no formato dd/mm/aaaa.';
   var corpo = { systemInstruction: { parts: [{ text: sistema }] }, contents: [{ role: 'user', parts: [{ text: 'TRECHOS DOS DOCUMENTOS:\n\n' + ctx + '\n\nPERGUNTA DA CHEFIA: ' + q }] }],
     generationConfig: { temperature: 0.2, maxOutputTokens: 4096 } };
@@ -56,7 +79,7 @@ function perguntarConsulta(pergunta) {
     if (lg.getLastRow() === 0) lg.appendRow(['Data', 'Quem', 'Pergunta', 'Resposta']);
     lg.appendRow([new Date(), email, q, resp.slice(0, 45000)]);
   } catch (e) {}
-  return { resposta: resp, fontes: fontes.map(function (f) { return { n: f.n, doc: f.doc, ref: f.ref, fonte: f.fonte, arquivo: f.arquivo }; }) };
+  return { resposta: resp, fontes: fontes.map(function (f) { return { n: f.n, doc: f.doc + (f.velho ? ' (desatualizado)' : ''), ref: f.ref, fonte: f.fonte, arquivo: f.arquivo }; }) };
 }
 
 /* Menu da planilha: só a dona cola a chave; fica nas propriedades do script, nunca na planilha */

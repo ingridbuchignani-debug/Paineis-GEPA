@@ -1,7 +1,7 @@
 /* ===== Caça ao Tesouro: biblioteca de ramos, níveis e desafios =====
    Tudo aqui é fixo (não usa IA). A IA, se ligada, só escreve a história e as charadas.
    Referência dos sinais de pista: "Os primeiros meses de uma nova Tropa Escoteira" (Escoteiros do Brasil),
-   página de sinais de pista (caminho a seguir, objeto oculto, perigo, começo e fim de pista etc.). */
+   página de sinais de pista: todos os sinais da página estão desenhados no painel (Painel.html, NOMES_SINAIS). */
 
 var RAMOS_ = {
   filhotes:  { nome: 'Ramo Filhotes', secao: 'Ninhada', idade: '5 a 6 anos e meio', equipe: 'a Ninhada toda, junto com a chefia',
@@ -26,12 +26,12 @@ var NIVEIS_ = {
   lobinho: {
     1: { nome: 'Lobinho Pata Tenra', estacoes: 4, tempo: '40 minutos', tipos: ['numeros', 'anagrama', 'setas', 'sinal', 'espelho'], tabela: true },
     2: { nome: 'Lobinho Saltador', estacoes: 5, tempo: '50 minutos', tipos: ['invertido', 'charada', 'sinal', 'passos', 'acrostico', 'invisivel'], tabela: true },
-    3: { nome: 'Lobinho Rastreador', estacoes: 6, tempo: '1 hora', tipos: ['invertido', 'charada', 'sinal', 'cardeal', 'acrostico', 'morse', 'quebraCabeca'], tabela: true }
+    3: { nome: 'Lobinho Rastreador', estacoes: 6, tempo: '1 hora', tipos: ['invertido', 'charada', 'sinal', 'cardeal', 'acrostico', 'morse', 'quebraCabeca', 'sinaisNaturais'], tabela: true }
   },
   escoteiro: {
-    1: { nome: 'Pista', estacoes: 5, tempo: '1 hora', tipos: ['sinal', 'morse', 'trilha', 'rumo', 'pigpen', 'acrostico'], tabela: true },
-    2: { nome: 'Trilha', estacoes: 6, tempo: '1 hora e 15 minutos', tipos: ['morse', 'cesar', 'rumo', 'trilha', 'sinal', 'pigpen', 'invisivel'], tabela: false },
-    3: { nome: 'Rumo', estacoes: 7, tempo: '1 hora e 30 minutos', tipos: ['cesar', 'morse', 'rumo', 'trilha', 'mensagemSinais', 'pigpen', 'acrostico'], tabela: false, cesarOculto: true }
+    1: { nome: 'Pista', estacoes: 5, tempo: '1 hora', tipos: ['sinal', 'morse', 'trilha', 'rumo', 'pigpen', 'acrostico', 'sinaisNaturais', 'sinalCodigo'], tabela: true },
+    2: { nome: 'Trilha', estacoes: 6, tempo: '1 hora e 15 minutos', tipos: ['morse', 'cesar', 'rumo', 'trilha', 'sinal', 'pigpen', 'invisivel', 'sinaisNaturais', 'sinalCodigo', 'mensagemSinais'], tabela: false },
+    3: { nome: 'Rumo', estacoes: 7, tempo: '1 hora e 30 minutos', tipos: ['cesar', 'morse', 'rumo', 'trilha', 'mensagemSinais', 'pigpen', 'acrostico', 'sinalCodigo'], tabela: false, cesarOculto: true }
   },
   senior: {
     1: { nome: 'Coordenada', estacoes: 5, tempo: '1 hora e 30 minutos', tipos: ['coordenada', 'rumo', 'morse', 'cesar', 'pigpen'], tabela: false },
@@ -157,9 +157,29 @@ var DESAFIOS_ = {
   },
   mensagemSinais: function (c) {
     var p = c.atual.passos || 10;
-    return { nome: 'Mensagem em sinais', cartao: { texto: 'Leiam a mensagem deixada pela patrulha que passou antes de vocês.', sinais: ['espere', 'caminho', 'obstaculo', 'oculto'], passosOculto: p },
-      resposta: 'Esperem aqui, sigam o caminho, saltem o obstáculo e procurem a pista a ' + p + ' passos (' + c.prox.nome + ').',
+    // sorteia o miolo da mensagem entre os sinais do material oficial; sempre termina no objeto oculto
+    var meio = [['espere', 'esperem aqui'], ['obstaculo', 'saltem o obstáculo'], ['pressa', 'sigam a toda pressa'], ['dividiu', 'o grupo se dividiu (dois para um lado, quatro para o outro)'],
+                ['perigo', 'cuidado com o perigo'], ['agua', 'há água boa para beber'], ['aguaMa', 'a água daqui não é boa para beber'], ['evitar', 'evitem aquele caminho']];
+    var esc = meio.slice().sort(function () { return c.r() - 0.5; }).slice(0, 3);
+    var sinais = [esc[0][0], 'caminho', esc[1][0], esc[2][0], 'oculto'];
+    return { nome: 'Mensagem em sinais', cartao: { texto: 'Leiam a mensagem deixada pela patrulha que passou antes de vocês.', sinais: sinais, passosOculto: p },
+      resposta: esc[0][1].charAt(0).toUpperCase() + esc[0][1].slice(1) + ', sigam o caminho, ' + esc[1][1] + ', ' + esc[2][1] + ' e procurem a pista a ' + p + ' passos (' + c.prox.nome + ').',
       chefia: 'Reproduza no chão a sequência de sinais do cartão, na ordem, terminando a ' + p + ' passos de ' + c.prox.nome + '.' };
+  },
+  sinaisNaturais: function (c) {
+    var tipo = ['pedras', 'gravetos', 'capim', 'pedra'][Math.floor(c.r() * 4)];
+    var como = { pedras: 'pedrinhas formando setas no chão', gravetos: 'galhos e gravetos formando setas', capim: 'tufos de capim amarrados, com a ponta virada para a direção', pedra: 'setas riscadas em pedras com carvão' }[tipo];
+    return { nome: 'Sinais da natureza', cartao: { texto: 'Desta vez não há setas desenhadas: procurem sinais feitos com o que a natureza oferece.', sinais: [tipo, 'fim'], legenda: c.nivel.tabela ? 'Siga os sinais até o fim de pista' : '' },
+      resposta: c.prox.nome, material: ['pedras, gravetos, capim ou carvão do próprio local'],
+      chefia: 'Marque o caminho de ' + c.atual.nome + ' até ' + c.prox.nome + ' com ' + como + ', do lado direito do caminho e a até 1 metro do chão. Termine com o sinal de fim de pista.' };
+  },
+  sinalCodigo: function (c) {
+    var pool = [['acampamento', 'Acampamento nesta direção'], ['km2', 'Siga dois quilômetros nesta direção'], ['socorro', 'Pedido de socorro'], ['paz', 'Paz: o jogo ainda não começou'],
+                ['guerra', 'Guerra: o jogo já começou'], ['reuniao', 'Voltem todos ao ponto de reunião'], ['voltei', 'Voltei ao ponto de reunião'], ['aguaMa', 'Água má para beber'], ['dividiu', 'Dois seguiram nesta direção e quatro na outra']];
+    var e = pool.slice().sort(function () { return c.r() - 0.5; }).slice(0, 3);
+    return { nome: 'Leitura de sinais', cartao: { texto: 'Antes de seguir, escrevam o que quer dizer cada sinal. A chefia confere e entrega a próxima pista.', sinais: e.map(function (x) { return x[0]; }) },
+      resposta: e.map(function (x) { return x[1]; }).join(' / ') + ' (depois: ' + c.prox.nome + ')',
+      chefia: 'Confira as respostas. Com tudo certo, diga ou mostre onde está a próxima pista (' + c.prox.nome + ').' };
   },
   numeros: function (c) {
     return { nome: 'Letras viram números', cartao: { texto: 'Decifrem o nome do próximo lugar:', codigo: numeros_(c.prox.nome), tabela: c.nivel.tabela ? 'numeros' : '' },
@@ -262,6 +282,8 @@ var DICAS_ = {
   sinal: 'O número no quadrado é a quantidade de passos.',
   trilha: 'O X no círculo é o começo; o jogo da velha (#) é o fim.',
   mensagemSinais: 'Leiam da esquerda para a direita, como um texto.',
+  sinaisNaturais: 'Olhem para o chão do lado direito do caminho: pedras, galhos e capim podem formar setas.',
+  sinalCodigo: 'Três pedras em fila pedem ajuda; o X no círculo começa a pista e o # termina.',
   numeros: 'A é 1, B é 2, C é 3...',
   anagrama: 'Comecem pela primeira letra: é a que mais aparece no começo de nomes de lugares?',
   invertido: 'A primeira letra do alfabeto vira a última.',
