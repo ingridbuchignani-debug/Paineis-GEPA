@@ -9,7 +9,7 @@ Painel em Google Apps Script que monta caças ao tesouro prontas para imprimir, 
 - **Roteiro da chefia** com respostas e preparação, **cartões** para imprimir, palavra secreta, materiais e **checklist de segurança** (com lembrete da Regra 141 do POR para atividades fora da sede).
 - **Atividade conjunta**: várias seções no mesmo percurso, cada ramo com os próprios cartões.
 - **Percurso** em linhas, com atalhos e botão "Minha localização" (GPS do celular); mapa do OpenStreetMap e QR Code opcionais.
-- **Caças salvas** e **registro** das caças aplicadas, com o próximo nível sugerido para cada seção.
+- **Caças salvas** para reabrir e reimprimir.
 - **IA opcional** (Gemini) para a história e as charadas.
 - Identidade visual dos Escoteiros do Brasil (Montserrat, cores institucionais e dos ramos, logos dos ramos).
 

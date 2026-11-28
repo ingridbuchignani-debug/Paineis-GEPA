@@ -94,7 +94,6 @@ h3{font-size:16px;margin:14px 0 6px}
 <nav id="abas">
   <button data-a="nova" class="on">Nova caça</button>
   <button data-a="salvas">Caças salvas</button>
-  <button data-a="niveis">Níveis das seções</button>
   <button data-a="ajuda">Como usar</button>
 </nav></header>
 <main>
@@ -138,7 +137,6 @@ h3{font-size:16px;margin:14px 0 6px}
       <button class="btn" onclick="imprimir('so-cartoes')">Imprimir cartões</button>
       <button class="btn sec" onclick="imprimir('')">Imprimir tudo</button>
       <button class="btn sec" onclick="salvar()">Salvar</button>
-      <button class="btn sec" onclick="registrar()">Registrar que foi aplicada</button>
     </div>
     <div id="avisos"></div>
     <div id="roteiro"></div>
@@ -147,16 +145,14 @@ h3{font-size:16px;margin:14px 0 6px}
 </section>
 
 <section id="a-salvas" class="hide"><h2>Caças salvas</h2><div id="listaSalvas"></div></section>
-<section id="a-niveis" class="hide"><h2>Níveis das seções</h2><p class="ajuda">Cada caça registrada como aplicada conta para a seção. O painel sugere o próximo nível.</p><div id="listaNiveis"></div></section>
 <section id="a-ajuda" class="hide">
   <h2>Como usar</h2>
   <ol>
-    <li>Marque a seção (ou várias, numa atividade conjunta) e o nível. Comece no nível sugerido em "Níveis das seções".</li>
+    <li>Marque a seção (ou várias, numa atividade conjunta) e o nível.</li>
     <li>Monte o percurso na ordem: largada, locais e tesouro. Ande pelo local antes: meça os passos e o rumo de um ponto ao seguinte e, para Sênior e Pioneiro, toque em "Minha localização" em cada ponto para pegar a coordenada do celular.</li>
     <li>Gere a caça, confira as respostas no roteiro e imprima os cartões. Use "Sortear de novo" para trocar os desafios.</li>
     <li>O cartão 1 é entregue na largada. Cada cartão seguinte fica escondido no local que o cartão anterior indica. O tesouro fica no último local.</li>
     <li>A dica fica embaixo da linha tracejada: dobre o cartão para escondê-la e deixe os jovens abrirem só se travarem.</li>
-    <li>Depois da atividade, registre que foi aplicada. Assim a seção sobe de nível.</li>
   </ol>
   <h3>Sinais de pista usados nos cartões</h3><div class="legenda-sinais" id="legenda"></div>
   <p class="ajuda">Sinais conforme a página de sinais de pista de "Os primeiros meses de uma nova Tropa Escoteira" (Escoteiros do Brasil). Regras: sinais à direita do caminho, visíveis, a até 1 metro do chão, "caminho a evitar" nos cruzamentos e "perigo" onde houver risco.</p>
@@ -175,7 +171,7 @@ function msg(t,tipo){$('msg').innerHTML=t?'<div class="'+(tipo||'aviso')+' tela"
 function falha(e){msg(esc(e&&e.message||e),'erro');$('bGerar').disabled=false}
 function run(f){var a=[].slice.call(arguments,1);return new Promise(function(ok,no){google.script.run.withSuccessHandler(ok).withFailureHandler(no)[f].apply(null,a)})}
 
-document.querySelectorAll('#abas button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#abas button').forEach(function(x){x.classList.toggle('on',x===b)});['nova','salvas','niveis','ajuda'].forEach(function(a){$('a-'+a).classList.toggle('hide',a!==b.dataset.a)})}});
+document.querySelectorAll('#abas button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#abas button').forEach(function(x){x.classList.toggle('on',x===b)});['nova','salvas','ajuda'].forEach(function(a){$('a-'+a).classList.toggle('hide',a!==b.dataset.a)})}});
 
 run('getInicio').then(function(d){
   D=d;if(LOGOS.GEPA)$('lgGepa').src=LOGOS.GEPA;else $('lgGepa').remove();$('hemail').textContent=d.email;$('hgrupo').textContent=d.grupo+' · '+d.curto;
@@ -183,13 +179,12 @@ run('getInicio').then(function(d){
   $('atalhos').innerHTML=['Portão','Mastro','Árvore grande','Banco','Escada','Bebedouro','Sede','Pátio','Campo'].map(function(n){return '<button type="button" class="atalho" onclick="addLoc(\''+n+'\')">'+n+'</button>'}).join('');
   $('nivel').onchange=infoNivel;
   if(!d.ia){$('lblIA').classList.add('hide')}
-  ['','','',''].forEach(function(){addLoc('',true)});infoNivel();salvas(d.salvas);niveisSecoes(d.progresso);legenda();
+  ['','','',''].forEach(function(){addLoc('',true)});infoNivel();salvas(d.salvas);legenda();
 }).catch(falha);
 
 /* ---------- seções e nível ---------- */
 function selecionadas(){return [].slice.call(document.querySelectorAll('#secoes input:checked')).map(function(i){return D.secoes[+i.value]})}
 function marcaSecao(){document.querySelectorAll('#secoes .chip').forEach(function(c){c.classList.toggle('on',c.querySelector('input').checked)});
-  var sel=selecionadas();if(sel.length===1){var p=(D.progresso||[]).filter(function(x){return x.secao===sel[0][0]})[0];if(p)$('nivel').value=p.sugerido}
   infoNivel();colunas()}
 function infoNivel(){var sel=selecionadas(),nv=$('nivel').value;
   $('nivelInfo').innerHTML=sel.length?sel.map(function(s){var n=D.niveis[s[1]][nv];return '<b>'+esc(s[0])+'</b>: '+esc(n.nome)+', '+n.estacoes+' estações, '+n.tempo}).join('<br>'):'Marque ao menos uma seção.'}
@@ -326,17 +321,11 @@ function legenda(){$('legenda').innerHTML=Object.keys(NOMES_SINAIS).map(function
 
 function imprimir(modo){document.body.className=modo;setTimeout(function(){window.print();document.body.className=''},100)}
 
-/* ---------- salvar, registrar, listas ---------- */
+/* ---------- salvar e listas ---------- */
 function salvar(){if(!CACA)return;var t=prompt('Nome para esta caça:',CACA.tema||(CACA.ramoNome+' nível '+CACA.nivel));if(t===null)return;
   run('salvarCaca',CACA,t).then(function(l){salvas(l);msg('Caça salva.')}).catch(falha)}
-function registrar(){if(!CACA)return;var partes=CACA.conjunta?CACA.partes:[CACA];
-  if(partes.some(function(p){return !p.secao})){msg('Esta caça não tem seção marcada; gere de novo marcando as seções.');return}
-  var a=prompt('Como foi a caça? (opcional: o que funcionou, o que ajustar)','');if(a===null)return;
-  var itens=[];partes.forEach(function(p){p.secao.split(' e ').forEach(function(s){itens.push({secao:s,ramo:p.ramo,nivel:p.nivel})})});
-  run('registrarAplicacao',{data:CACA.data?dataBR(CACA.data):'',tema:CACA.tema,avaliacao:a,itens:itens}).then(function(p){niveisSecoes(p);msg('Aplicação registrada.')}).catch(falha)}
 function salvas(l){$('listaSalvas').innerHTML=l&&l.length?'<table><tr><th>Data</th><th>Título</th><th>Seção</th><th>Ramo e nível</th><th></th></tr>'+l.map(function(x){return '<tr><td>'+esc(x.data)+'</td><td>'+esc(x.titulo)+'</td><td>'+esc(x.secao)+'</td><td>'+esc(x.ramo)+' · '+esc(x.nivel)+'</td><td><button class="btn sec" onclick="abrir('+x.linha+')">Abrir</button></td></tr>'}).join('')+'</table>':'<p class="ajuda">Nenhuma caça salva ainda.</p>'}
 function abrir(l){run('abrirCaca',l).then(function(c){CACA=c;document.querySelector('#abas button[data-a="nova"]').click();mostrar(c);window.scrollTo(0,0)}).catch(falha)}
-function niveisSecoes(p){$('listaNiveis').innerHTML='<table><tr><th>Seção</th><th>Ramo</th><th>Maior nível já aplicado</th><th>Caças aplicadas</th><th>Última</th><th>Próximo sugerido</th></tr>'+(p||[]).map(function(x){return '<tr><td>'+esc(x.secao)+'</td><td>'+esc(D.ramos[x.ramo]?D.ramos[x.ramo].nome:x.ramo)+'</td><td>'+(x.maxNivel||'nenhum')+'</td><td>'+x.vezes+'</td><td>'+esc(x.ultima)+'</td><td><span class="tag">Nível '+x.sugerido+'</span></td></tr>'}).join('')+'</table>'}
 </script>
 </body>
 </html>

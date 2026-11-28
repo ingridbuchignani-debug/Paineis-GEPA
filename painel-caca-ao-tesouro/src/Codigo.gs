@@ -1,5 +1,5 @@
 /* ===== Caça ao Tesouro: servidor do painel =====
-   Abas da planilha: Acesso (e-mails liberados), Caças (caças salvas), Registro (caças aplicadas, por seção e nível).
+   Abas da planilha: Acesso (e-mails liberados) e Caças (caças salvas).
    A chave do Gemini (opcional) fica nas propriedades do script, nunca na planilha:
    no editor, Configurações do projeto › Propriedades do script › GEMINI_KEY (ou pelo menu da planilha, se o script estiver ligado a ela). */
 
@@ -36,7 +36,7 @@ function getInicio() {
   var email = exigir_();
   var niveis = {}; Object.keys(NIVEIS_).forEach(function (r) { niveis[r] = {}; Object.keys(NIVEIS_[r]).forEach(function (n) { var x = NIVEIS_[r][n]; niveis[r][n] = { nome: x.nome, estacoes: x.estacoes, tempo: x.tempo }; }); });
   return { email: email, grupo: CONFIG.NOME_GRUPO, curto: CONFIG.NOME_CURTO, cidade: CONFIG.CIDADE, secoes: CONFIG.SECOES, ramos: RAMOS_, niveis: niveis,
-           ia: !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'), progresso: progresso_(), salvas: listarCacas_() };
+           ia: !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'), salvas: listarCacas_() };
 }
 
 /* Gera a caça (biblioteca fixa) e, se pedido, a história e as charadas com a IA */
@@ -119,33 +119,10 @@ function abrirCaca(linha) {
   return JSON.parse(sh.getRange(linha, 7).getValue());
 }
 
-/* Registro de caças aplicadas: alimenta o "próximo nível sugerido" de cada seção */
-function registrarAplicacao(d) {
-  var email = exigir_(), sh = aba_('Registro', ['Data da atividade', 'Seção', 'Ramo', 'Nível', 'Tema', 'Como foi', 'Quem registrou', 'Registrado em']);
-  var itens = d && d.itens ? d.itens : [d];
-  if (!itens.length || itens.some(function (x) { return !x || !x.secao || !x.ramo || !x.nivel; })) throw new Error('Informe seção, ramo e nível.');
-  itens.forEach(function (x) {
-    sh.appendRow([d.data || x.data || '', x.secao, RAMOS_[x.ramo] ? RAMOS_[x.ramo].nome : x.ramo, +x.nivel, d.tema || x.tema || '', d.avaliacao || x.avaliacao || '', email, Utilities.formatDate(new Date(), TZ_, 'dd/MM/yyyy HH:mm')]);
-  });
-  return progresso_();
-}
-function progresso_() {
-  var sh = planilha_().getSheetByName('Registro'), feito = {};
-  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getDisplayValues().forEach(function (r) {
-    var k = r[1]; if (!feito[k]) feito[k] = { max: 0, vezes: 0, ultima: '' };
-    feito[k].max = Math.max(feito[k].max, +r[3] || 0); feito[k].vezes++; feito[k].ultima = r[0];
-  });
-  return CONFIG.SECOES.map(function (s) {
-    var f = feito[s[0]] || { max: 0, vezes: 0, ultima: '' };
-    return { secao: s[0], ramo: s[1], maxNivel: f.max, vezes: f.vezes, ultima: f.ultima, sugerido: Math.min(3, f.max + 1) };
-  });
-}
-
 /* ---------- instalação e menu da planilha ---------- */
 function instalarCaca() {
   aba_('Acesso', ['E-mail', 'Nome', 'Função']);
   aba_('Caças', ['Data', 'Quem', 'Título', 'Seção', 'Ramo', 'Nível', 'Dados']);
-  aba_('Registro', ['Data da atividade', 'Seção', 'Ramo', 'Nível', 'Tema', 'Como foi', 'Quem registrou', 'Registrado em']);
   Logger.log('Abas prontas. Inclua os e-mails da chefia na aba Acesso e publique como app da Web.');
 }
 function onOpen() {
