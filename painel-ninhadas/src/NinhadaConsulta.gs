@@ -22,11 +22,16 @@ function prepararConsultaNinhada() {
     var su = pasta.getFolders(); while (su.hasNext()) { var s0 = su.next(); if (s0.getName() !== '_texto extraído') varre(s0); }
   })(raiz);
   DOCS_CONSULTA_.forEach(function (d) {
-    var nome = d[1] + '.pdf'; if (existentes[nome] || tempo() > 150) return;
+    var nome = d[1] + '.pdf'; if (existentes[nome] || existentes[d[1] + '.txt'] || tempo() > 150) return;
     try {
-      var r = UrlFetchApp.fetch(d[2], { muteHttpExceptions: true, followRedirects: true });
-      if (r.getResponseCode() !== 200) { log.push('NÃO BAIXOU (' + r.getResponseCode() + '): ' + d[1]); return; }
-      var f = subConsulta_(d[0]).createFile(r.getBlob().setName(nome)); f.setDescription('Fonte oficial: ' + d[2]);
+      var r = UrlFetchApp.fetch(d[2], { muteHttpExceptions: true, followRedirects: true }), f;
+      var html = r.getResponseCode() === 200 && /html/i.test(String(r.getHeaders()['Content-Type'] || r.getBlob().getContentType()));
+      if (r.getResponseCode() !== 200 || html) {
+        /* Página da web (ou site que recusa o Google): o Firecrawl lê a página e guarda o texto em .txt */
+        try { nome = d[1] + '.txt'; f = subConsulta_(d[0]).createFile(nome, lerPaginaFirecrawl_(d[2]), MimeType.PLAIN_TEXT); }
+        catch (e2) { log.push('NÃO BAIXOU (' + r.getResponseCode() + ', Firecrawl: ' + e2.message + '): ' + d[1]); return; }
+      } else f = subConsulta_(d[0]).createFile(r.getBlob().setName(nome));
+      f.setDescription('Fonte oficial: ' + d[2]);
       arquivos.push(f); existentes[nome] = 1; log.push('baixado: ' + d[1]);
     } catch (e) { log.push('NÃO BAIXOU: ' + d[1] + ' (' + e.message + ')'); }
   });
@@ -77,3 +82,16 @@ function instalarConsultaNinhada() {
   Logger.log('Atualização diária da base de consulta instalada (5h).');
 }
 function atualizarConsultaDiaria() { prepararConsultaNinhada(); }
+
+/* Firecrawl (firecrawl.dev): transforma uma página da web em texto. Funciona sem chave, com limite diário gratuito;
+   se um dia houver uma chave, guardar em Propriedades do script como FIRECRAWL_KEY. Só recebe o endereço da página, nenhum dado do grupo. */
+function lerPaginaFirecrawl_(url) {
+  var k = PropertiesService.getScriptProperties().getProperty('FIRECRAWL_KEY'), h = {};
+  if (k) h.Authorization = 'Bearer ' + k;
+  var r = UrlFetchApp.fetch('https://api.firecrawl.dev/v2/scrape', { method: 'post', contentType: 'application/json', headers: h, muteHttpExceptions: true,
+    payload: JSON.stringify({ url: url, formats: ['markdown'], onlyMainContent: true }) });
+  if (r.getResponseCode() !== 200) throw new Error('resposta ' + r.getResponseCode());
+  var j = JSON.parse(r.getContentText()), md = j && j.data && j.data.markdown;
+  if (!md || md.length < 200) throw new Error('página sem texto');
+  return md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+}

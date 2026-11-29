@@ -29,7 +29,7 @@ Criado no Grupo Escoteiro Padre Anchieta 27/SP (Botucatu) e aberto para qualquer
 1. Crie uma planilha nova no Google Drive e abra **Extensões › Apps Script**.
 2. Crie no projeto um arquivo para cada arquivo da pasta `src/` (mesmo nome) e cole o conteúdo. `Painel.html` é do tipo HTML; os demais são Script. Em **Configurações do projeto**, marque "Mostrar o arquivo de manifesto" e substitua `appsscript.json` pelo deste repositório (ele liga o serviço avançado do Drive).
    - Quem usa [clasp](https://github.com/google/clasp) pode fazer `clasp create --type sheets` e `clasp push` dentro de `src/`.
-3. Edite **`Config.gs`** com os dados do seu grupo: nome, endereço da sede, e-mail de quem administra, códigos das seções no Paxtu e IDs das pastas no Drive.
+3. Edite **`Config.gs`** com os dados do seu grupo: nome, endereço da sede, e-mail de quem administra, códigos das seções no Paxtu e IDs das pastas no Drive. Em **`Dados.gs`**, troque `TEMPO_PADRAO_` pelas coordenadas da sua cidade, para a previsão do tempo das atividades.
 4. Volte à planilha, recarregue a página e use o menu **Painel**, na ordem:
    1. Configurar acesso ao Paxtu (login e senha ficam guardados só na sua conta, fora do código)
    2. Configurar chave do Gemini (opcional)

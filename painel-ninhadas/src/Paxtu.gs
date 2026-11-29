@@ -1,4 +1,5 @@
-/* ===== Paxtu: login, sessão, cookies e leitura de perfil ===== */
+/* ===== Paxtu: login, sessão, cookies e leitura de perfil =====
+   Atenção: este arquivo é espelhado em painel-adulto e painel-ninhadas. Se o Paxtu mudar, corrija nos dois. */
 /** Tela para a própria usuária digitar login e senha do Paxtu. Guarda nas propriedades da conta dela (fora do código). */
 function configurarPaxtu() {
   var html = HtmlService.createHtmlOutput(

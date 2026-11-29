@@ -51,3 +51,36 @@ function getDados() {
   return { fila: getFila_(), meses: metricasNinhada_(fil), fichasAt: getFichasAtiv_(), banco: getBanco_(), fichas: getFichas_(), cmdca: getCmdca_(), hoje: dtDia_(hoje), anoRenov: anoRenov, filhotes: fil, itens: itens, progressao: prog, atividades: ativ, presenca: pres, financeiro: fin, documentos: docs };
 }
 
+/* ===== Previsão do tempo para as atividades (Open-Meteo: gratuito, sem chave, sem dados pessoais) =====
+   Cidade padrão abaixo. Se o campo Local da atividade tiver coordenadas (ex.: -22.88, -48.44), o painel usa as do local.
+   A previsão fica guardada por 3 horas para não consultar o serviço a cada abertura do painel. */
+var TEMPO_PADRAO_ = { nome: 'Sua cidade', lat: -15.7939, lon: -47.8828 };  // troque pelas coordenadas da sede ou da cidade do grupo
+
+function getTempo(pontos) {
+  exigir_();
+  var cache = CacheService.getScriptCache(), dias = {};
+  var lista = [{ lat: TEMPO_PADRAO_.lat, lon: TEMPO_PADRAO_.lon }].concat((pontos || []).slice(0, 8));
+  lista.forEach(function (p) {
+    var lat = Number(p.lat), lon = Number(p.lon);
+    if (isNaN(lat) || isNaN(lon)) return;
+    var k = lat.toFixed(2) + '_' + lon.toFixed(2);
+    if (dias[k]) return;
+    var c = cache.get('tempo_' + k);
+    if (!c) {
+      try {
+        var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+          '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=16';
+        var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true });
+        if (r.getResponseCode() !== 200) return;
+        var d = JSON.parse(r.getContentText()).daily, o = {};
+        d.time.forEach(function (t, i) {
+          o[t] = [Math.round(d.temperature_2m_min[i]), Math.round(d.temperature_2m_max[i]), d.precipitation_probability_max[i] || 0, d.weather_code[i] || 0];
+        });
+        c = JSON.stringify(o);
+        cache.put('tempo_' + k, c, 10800);
+      } catch (e) { return; }
+    }
+    dias[k] = JSON.parse(c);
+  });
+  return { cidade: TEMPO_PADRAO_.nome, padrao: TEMPO_PADRAO_.lat.toFixed(2) + '_' + TEMPO_PADRAO_.lon.toFixed(2), dias: dias };
+}

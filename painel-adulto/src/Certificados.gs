@@ -166,3 +166,22 @@ function listasCert_() {
   return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues().filter(function (r) { return r[0] && r[1]; })
     .map(function (r) { return [r[0], r[1].trim(), r[2], r[4]]; });
 }
+
+/* Certificados de participação para os Filhotes: lista as atividades da Ninhada dos últimos 12 meses com quem esteve presente
+   (abas Atividades, Presença e Filhotes da planilha do painel das Ninhadas). */
+function certPresentesNinhada() {
+  if (!acessoOk_()) throw new Error('Acesso não autorizado.');
+  var ss = planNinhada_(), tz = 'America/Sao_Paulo';
+  function linhas(n) { var sh = ss.getSheetByName(n); if (!sh || sh.getLastRow() < 2) return []; var v = sh.getDataRange().getValues(), c = v.shift();
+    return v.map(function (r) { var o = {}; c.forEach(function (k, j) { o[k] = r[j]; }); return o; }); }
+  function iso(d) { return d instanceof Date ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') : ''; }
+  var fil = {}; linhas('Filhotes').forEach(function (f) { fil[String(f['Registro escoteiro'])] = { nome: String(f['Nome'] || '').trim(), reg: String(f['Nº registro'] || '').trim() }; });
+  var lim = new Date(); lim.setFullYear(lim.getFullYear() - 1); var hoje = new Date();
+  var at = {}; linhas('Atividades').forEach(function (a) { var d = a['Data']; if (!(d instanceof Date) || d < lim || d > hoje || a['Situação'] === 'Cancelada' || a['Situação'] === 'Sem atividade') return;
+    at[iso(d)] = { iso: iso(d), data: Utilities.formatDate(d, tz, 'dd/MM/yyyy'), titulo: String(a['Título'] || '').trim(), pres: [] }; });
+  linhas('Presença').forEach(function (p) { var a = at[iso(p['Data'])], f = fil[String(p['Registro escoteiro'])];
+    if (a && f && f.nome && p['Estado'] === 'Presente' && !a.pres.some(function (x) { return x.nome === f.nome; })) a.pres.push(f); });
+  return Object.keys(at).map(function (k) { return at[k]; }).filter(function (a) { return a.pres.length && a.titulo; })
+    .sort(function (a, b) { return a.iso < b.iso ? 1 : -1; })
+    .map(function (a) { a.pres.sort(function (x, y) { return x.nome.localeCompare(y.nome); }); return a; });
+}
