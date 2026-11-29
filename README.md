@@ -18,6 +18,7 @@ Para o Diretor de Métodos Educativos e os APFs acompanharem a formação dos ad
 - cursos e níveis, separando curso concluído de nível concluído, e o próximo passo de cada adulto;
 - acompanhamento anual de competências por formulário;
 - Rotas de aprendizagem com autoavaliação e conferência do APF;
+- registros vencidos ou a vencer dos jovens de todas as seções, com mensagem pronta para as famílias;
 - certificados numerados (inclusive de participação para todos os presentes de uma atividade da Ninhada) e certificado automático de anos de boas atividades;
 - calendário do grupo, distrital, regional e nacional.
 

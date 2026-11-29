@@ -115,6 +115,24 @@ var JOV_ORD=['Passagem atrasada','Na janela de passagem','Iniciar Caminho','Acim
 var JOV_TAG={'Passagem atrasada':'al','Na janela de passagem':'at','Iniciar Caminho':'in','Acima da idade do ramo':'al','Preparar Partida':'at','Preparar Partida em breve':'in','Abaixo da idade do ramo':'at','Sem data de nascimento':'ne','No ramo':'ok'};
 var JOV_COR={'Filhotes':'#E74E0F','Lobinho':'#FAB81B','Escoteiro':'#005321','Sênior':'#A8153D','Pioneiro':'#E20613'};
 var FJ={ramo:'',sec:''};
+/* Registros dos jovens vencidos ou a vencer em 90 dias (validade do relatório "Vigência do seguro" do Paxtu) */
+var DSEM=['Domingo','2ª Feira','3ª Feira','4ª Feira','5ª Feira','6ª Feira','Sábado'];
+function dBr(s){var m=String(s||'').match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?new Date(+m[3],+m[2]-1,+m[1],12):null}
+function dSem(s){var d=dBr(s);return d?s+' ('+DSEM[d.getDay()]+')':s}
+function regJovSt(j){var d=dBr(j.val);if(!d)return '';var h=new Date();h.setHours(12,0,0,0);var dd=Math.round((d-h)/864e5);return dd<0?'Vencido':dd<=90?'Vence em até 90 dias':''}
+function regJovLista(){return ((D.jovens||{}).linhas||[]).map(function(r){return {reg:r[0],nome:r[1],ramo:r[2],sec:r[3],saiu:r[10]==='Sim',val:r[12]||''}}).filter(function(j){return !j.saiu&&regJovSt(j)})}
+function regJovMsg(sec,L){return 'Olá, famílias da *'+sec+'*!\n\nO registro anual na Escoteiros do Brasil destes jovens está vencido ou vence nos próximos 90 dias:\n'+L.map(function(j){return '• '+j.nome+': '+(regJovSt(j)==='Vencido'?'venceu em ':'vence em ')+dSem(j.val)}).join('\n')+'\n\nSem o registro em dia, o jovem fica sem o seguro das atividades. A renovação é feita pelo Paxtu ou com a secretaria do grupo.\n\nQualquer dúvida, falem com a chefia da seção.'}
+function copiarTxt(id){var t=document.getElementById(id);t.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}aviso(ok?'Mensagem copiada. É só colar no WhatsApp.':'Selecionei o texto: use Ctrl+C para copiar.',ok?'#B1C92A':'#FFC800')}
+function vRegJov(J){var ids={};J.forEach(function(j){ids[j.reg+'|'+j.nome]=1});
+  var L=regJovLista().filter(function(j){return ids[j.reg+'|'+j.nome]});
+  var semData=((D.jovens||{}).linhas||[]).filter(function(r){return r[10]!=='Sim'&&!r[12]&&ids[r[0]+'|'+r[1]]}).length;
+  var h='<div class="card" id="regjov"><h2>Registros a vencer: jovens ('+L.length+')</h2><p class="mut">Vencidos ou vencendo nos próximos 90 dias, pela validade do relatório "Vigência do seguro" do Paxtu (atualizado com o Paxtu).'+(semData?' '+semData+' jovem(ns) sem data no relatório.':'')+'</p>';
+  if(!L.length)return h+'<p>Nenhum registro vencido ou a vencer'+(FJ.ramo||FJ.sec?' no filtro escolhido':'')+'.</p></div>';
+  var secs={};L.forEach(function(j){var s=j.sec||j.ramo||'Sem seção';(secs[s]=secs[s]||[]).push(j)});
+  Object.keys(secs).sort().forEach(function(s,i){var G=secs[s].sort(function(a,b){return (dBr(a.val)-dBr(b.val))||String(a.nome).localeCompare(b.nome)});
+    h+='<h3>'+esc(s)+' ('+G.length+')</h3><table class="mini"><tr><th>Nome</th><th>Validade</th><th>Situação</th></tr>'+G.map(function(j){var st=regJovSt(j);return '<tr><td>'+esc(j.nome)+'<div class="mut">Reg. '+esc(j.reg)+'</div></td><td>'+esc(dSem(j.val))+'</td><td><span class="tag '+(st==='Vencido'?'al':'at')+'">'+st+'</span></td></tr>'}).join('')+'</table>'+
+    '<details style="margin:6px 0 14px"><summary style="cursor:pointer;font-weight:700">Mensagem para as famílias (WhatsApp)</summary><textarea id="rjm'+i+'" rows="8" style="width:100%;margin-top:6px">'+esc(regJovMsg(s,G))+'</textarea><button class="btn sec" onclick="copiarTxt(\'rjm'+i+'\')">Copiar mensagem</button></details>'});
+  return h+'</div>'}
 var JOV_RAMOS=['Filhotes','Lobinho','Escoteiro','Sênior','Pioneiro'];
 
 function semAc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
@@ -143,7 +161,7 @@ function nivRamo(x){
   return {atuais:res,concluidos:outros,difere:res.some(function(r){return r.niv!==x.nivel&&x.nivel!=='Preliminar'&&x.nivel!=='Sem nível'})};
 }
 function vJov(){
-  var J0=((D.jovens||{}).linhas||[]).map(function(r){return {reg:r[0],nome:r[1],ramo:r[2],sec:r[3],eq:r[4],nasc:r[5],idade:r[6],sit:r[7],abre:r[8],prox:r[9],saiu:r[10]==='Sim',obsg:r[11]||''}});
+  var J0=((D.jovens||{}).linhas||[]).map(function(r){return {reg:r[0],nome:r[1],ramo:r[2],sec:r[3],eq:r[4],nasc:r[5],idade:r[6],sit:r[7],abre:r[8],prox:r[9],saiu:r[10]==='Sim',obsg:r[11]||'',val:r[12]||''}});
   var rs=function(n){n=semAc(n);return /ninhada/.test(n)?'Filhotes':/alcateia/.test(n)?'Lobinho':/senior/.test(n)?'Sênior':/cla|pioneiro/.test(n)?'Pioneiro':/tropa/.test(n)?'Escoteiro':''};
   J0.forEach(function(j){var r=rs(j.sec);j.dif=r&&r!==j.ramo?r:''});
   var JA=J0.filter(function(j){return !j.saiu});
@@ -162,6 +180,7 @@ function vJov(){
   h+=at.length?'<table class="mini"><tr><th>Nome</th><th>Seção</th><th>Idade</th><th>Situação</th><th>Abre a passagem em / Partida até</th><th>Próximo passo</th></tr>'+at.map(function(j){return '<tr><td>'+esc(j.nome)+'<div class="mut">Reg. '+esc(j.reg)+'</div></td><td>'+esc(j.sec||j.ramo)+(j.eq?'<div class="mut">'+esc(j.eq)+'</div>':'')+'</td><td>'+esc(j.idade)+'</td><td>'+(j.sit!=='No ramo'&&!j.dif?tag(JOV_TAG[j.sit]||'ne',j.sit):'')+(j.dif?' '+tag('in','Já está na seção do Ramo '+j.dif+': atualizar o ramo no Paxtu'):'')+(/^Sem se/.test(j.sec)?' '+tag('at','Sem seção no Paxtu'):'')+'</td><td>'+(j.ramo==='Pioneiro'?'Partida até '+esc(j.abre):esc(j.abre))+'</td><td>'+esc(j.prox)+'</td></tr>'}).join('')+'</table>':'<p>Nenhum jovem perto da passagem.</p>';
   h+='</div>';
   h+='<div class="card"><h2>Saíram do grupo ('+SAIU.length+')</h2>'+(SAIU.length?'<p class="mut">Marcados na planilha (aba Jovens, coluna Saiu do grupo?) e ainda ativos no Paxtu. Não entram nas contagens acima. Verifique com a secretaria a baixa do registro.</p><table class="mini"><tr><th>Nome</th><th>Seção no Paxtu</th><th>Idade</th><th>Observação</th></tr>'+SAIU.map(function(j){return '<tr><td>'+esc(j.nome)+'<div class="mut">Reg. '+esc(j.reg)+'</div></td><td>'+esc(j.sec||j.ramo)+'</td><td>'+esc(j.idade)+'</td><td>'+esc(j.obsg)+'</td></tr>'}).join('')+'</table>':'<p class="mut">Nenhum jovem marcado. Para marcar quem saiu do grupo mas ainda aparece ativo no Paxtu, use a coluna Saiu do grupo? na aba Jovens da planilha.</p>')+'</div>';
+  h+=vRegJov(J);
   h+='<div class="card"><h2>Como ler</h2><p class="mut">Idades do POR 2025, Regra 013: Filhotes 5 a 6 anos (passa entre 6 anos e meio e 7) · Lobinho 6 anos e meio a 10 (passa entre 10 e 11) · Escoteiro 11 a 14 (passa entre 14 e 15) · Sênior 15 a 17 (passa aos 18) · Pioneiro 18 a 22 incompletos (Partida até os 22). O Caminho, antigo período de transição, dura até 4 meses. Cabe ao Diretor de Métodos Educativos acompanhar com os Chefes de Seção as passagens e o convite aos Pioneiros para seguir como adultos voluntários.'+((D.jovens||{}).sync?' Dados do Paxtu de '+esc(D.jovens.sync)+'.':'')+'</p></div>';
   return h;
 }
@@ -246,7 +265,8 @@ function vVisao(){
    ['Sem APF',c(function(x){return !x.apf}),'at','st:apf'],['Registro vencido ou a vencer (90 dias)',c(function(x){return /Vencido|90/.test(x.reg_st)}),'al','st:reg'],
    ['Avançados com acompanhamento em dia',acd+'/'+av,av-acd?'al':'','st:ac'],['Curso no histórico sem data no Paxtu',c(function(x){return /histórico/.test(x.cursoSem||'')}),'at','st:cursohist'],['Funções incompatíveis (Diretoria + Comissão Fiscal ou de Ética)',c(function(x){return x.incomp}),'al','st:incomp'],['Diretoria e Chefe de Seção',c(function(x){return x.dirChefe}),'at','st:dirchefe'],['Duas seções no mesmo turno',c(function(x){return x.turno2.length}),'at','st:turno2'],['Mais de uma função',c(function(x){return x.acum}),'in','st:acum'],['Pronto para pedir o nível da rota',c(function(x){return rotaPronta(x)}),'in','st:rota'],['Documentos de registro pendentes',c(function(x){return x.docPend.length}),'al','st:docs'],['Pioneiros atuando',c(function(x){return x.pio}),'in','st:pio'],['Sanção disciplinar ativa',c(function(x){return x.sanc==='Ativa'}),'al','st:sanc'],['Sem evento distrital, regional ou nacional (24 meses)',c(function(x){return !x.fora24Tot}),'at','st:fora'],['Abaixo da idade mínima do Guia de cargos',c(function(x){return x.guia.length}),'al','st:guia'],
    ['Acordo voluntário vencido, vencendo ou ausente',c(function(x){return x.acd.p}),'al','st:acordo'],
-   ['Termo de consentimento pendente',c(function(x){return x.termo==='Pendente'}),'at','st:termo']];
+   ['Termo de consentimento pendente',c(function(x){return x.termo==='Pendente'}),'at','st:termo'],
+   ['Jovens com registro vencido ou a vencer (90 dias)',regJovLista().length,regJovLista().length?'al':'','aba:jov']];
   var porN={'Avançado':0,'Intermediário':0,'Preliminar':0,'Sem nível':0};A.forEach(function(x){porN[x.nivel]=(porN[x.nivel]||0)+1});
   var porR={};RAMOS.forEach(function(r){porR[r]=0});A.forEach(function(x){var s={};x.fun.forEach(function(f){if(porR[f[2]]!=null)s[f[2]]=1});Object.keys(s).forEach(function(r){porR[r]++})});
   var porP={};A.forEach(function(x){if(x.prox)porP[x.prox]=(porP[x.prox]||0)+1});
@@ -441,7 +461,7 @@ function ficha(reg){
 function fechar(){document.getElementById('modal').classList.remove('on')}
 function ligar(){
   document.querySelectorAll('[data-f]').forEach(function(e){e.addEventListener('click',function(ev){ev.preventDefault();ficha(e.dataset.f)})});
-  document.querySelectorAll('.kpi[data-go]').forEach(function(e){e.onclick=function(){var p=e.dataset.go.split(':');F={q:'',ramo:'',nivel:'',apf:'',st:''};F[p[0]]=p[1];aba='adultos';render()}});
+  document.querySelectorAll('.kpi[data-go]').forEach(function(e){e.onclick=function(){var p=e.dataset.go.split(':');if(p[0]==='aba'){aba=p[1];FJ={ramo:'',sec:''};render();setTimeout(function(){var r=document.getElementById('regjov');if(r)r.scrollIntoView()},50);return}F={q:'',ramo:'',nivel:'',apf:'',st:''};F[p[0]]=p[1];aba='adultos';render()}});
   var bind=function(id,obj,k,txt){var el=document.getElementById(id);if(!el)return;el[txt?'oninput':'onchange']=function(){obj[k]=el.value;render();if(txt){var n=document.getElementById(id);n.focus();n.setSelectionRange(n.value.length,n.value.length)}}};
   bind('fq',F,'q',1);bind('fapf',F,'apf');bind('framo',F,'ramo');bind('fniv',F,'nivel');bind('fst',F,'st');
   bind('eq',FE,'q',1);bind('etipo',FE,'tipo');bind('eper',FE,'per');bind('tcat',FT,'cat');bind('iano',FI,'ano');

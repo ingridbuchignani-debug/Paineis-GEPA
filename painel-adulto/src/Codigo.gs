@@ -12,7 +12,7 @@ function rodarAgora() { atualizarJovens(); }
 /* ===== Validade real do registro (relatório "Vigência do seguro" do Paxtu) ===== */
 function pxValidades_(jar, tk) {
   var anoAtual = new Date().getFullYear(), mapa = {};
-  [anoAtual - 1, anoAtual].forEach(function (ano) {
+  [anoAtual - 1, anoAtual, anoAtual + 1].forEach(function (ano) {
     var p = 'reportType=associados&filters=' + encodeURIComponent('Vigência do seguro') + '&status=S&profession=Todos&year%5B%5D=' + ano;
     for (var m = 1; m <= 12; m++) p += '&month%5B%5D=' + m;
     var r = req_(jar, PAXTU + '/relatorios/consulta', { method: 'post', payload: p, headers: { 'X-CSRF-TOKEN': tk, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' } });
@@ -35,6 +35,16 @@ function atualizarValidades_() {
   sh.getRange(5, 23, n, 1).setValues(w).setNumberFormat('dd/MM/yyyy');
   PropertiesService.getScriptProperties().setProperty('VALIDADE_SYNC', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
   Logger.log('Validades: ' + Object.keys(mapa).length + ' no relatório, ' + ach + ' adultos atualizados de ' + n);
+  /* Jovens: mesma data do relatório, na coluna M da aba Jovens (refeita a cada atualização) */
+  try {
+    var sj = SpreadsheetApp.getActive().getSheetByName('Jovens'), nj = sj ? sj.getLastRow() - 3 : 0;
+    if (nj > 0) {
+      sj.getRange(3, 13).setValue('Validade do registro').setFontWeight('bold').setBackground('#00853e').setFontColor('#ffffff');
+      var vj = sj.getRange(4, 1, nj, 1).getDisplayValues().map(function (r) { var m = mapa[String(r[0]).split('-')[0].replace(/\D/g, '')]; return [m ? m.fim : '']; });
+      sj.getRange(4, 13, nj, 1).setValues(vj).setNumberFormat('dd/MM/yyyy');
+      Logger.log('Validades jovens: ' + vj.filter(function (v) { return v[0]; }).length + ' de ' + nj);
+    }
+  } catch (e) { Logger.log('Validades jovens: ' + e); }
 }
 
 function instalarAtualizacao2x_() {
@@ -432,7 +442,7 @@ function getDados() {
   return JSON.stringify({
     atualizado: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'),
     planilha: ss.getUrl(),
-    adultos: ad, eventos: ev, paxtuSync: PropertiesService.getScriptProperties().getProperty('ULTIMA_SYNC') || '', atualizacao: estadoAtualizacao_(), acordosSync: PropertiesService.getScriptProperties().getProperty('ACORDOS_SYNC') || '', paxtuNao: PropertiesService.getScriptProperties().getProperty('SYNC_NAO_ULTIMA') || '', secoes: (function () { try { return tabela_('Seções', 3, 6); } catch (e) { return { linhas: [] }; } })(), jovens: (function () { try { var c = tabela_('Jovens', 3, 12); c.linhas = c.linhas.filter(function (r) { return r[1]; }); c.sync = PropertiesService.getScriptProperties().getProperty('JOVENS_SYNC') || ''; return c; } catch (e) { return { linhas: [] }; } })(), calendario: (function () { try { var c = tabela_('Calendário', 4, 13); c.linhas = c.linhas.filter(function (r) { return r[0] && r[2]; }); return c; } catch (e) { return { linhas: [] }; } })(), acomp: ac, respostas: rf, certificados: (function () { try { return livroParaPainel_(); } catch (e) { return null; } })(), paxtuTs: Number(PropertiesService.getScriptProperties().getProperty('ULTIMA_SYNC_TS') || 0), manualPed: Number(PropertiesService.getScriptProperties().getProperty('MANUAL_TS') || 0), rotas: (function () { try { return rotasParaPainel_(); } catch (e) { return null; } })(), inativos: inat,
+    adultos: ad, eventos: ev, paxtuSync: PropertiesService.getScriptProperties().getProperty('ULTIMA_SYNC') || '', atualizacao: estadoAtualizacao_(), acordosSync: PropertiesService.getScriptProperties().getProperty('ACORDOS_SYNC') || '', paxtuNao: PropertiesService.getScriptProperties().getProperty('SYNC_NAO_ULTIMA') || '', secoes: (function () { try { return tabela_('Seções', 3, 6); } catch (e) { return { linhas: [] }; } })(), jovens: (function () { try { var c = tabela_('Jovens', 3, 13); c.linhas = c.linhas.filter(function (r) { return r[1]; }); c.sync = PropertiesService.getScriptProperties().getProperty('JOVENS_SYNC') || ''; return c; } catch (e) { return { linhas: [] }; } })(), calendario: (function () { try { var c = tabela_('Calendário', 4, 13); c.linhas = c.linhas.filter(function (r) { return r[0] && r[2]; }); return c; } catch (e) { return { linhas: [] }; } })(), acomp: ac, respostas: rf, certificados: (function () { try { return livroParaPainel_(); } catch (e) { return null; } })(), paxtuTs: Number(PropertiesService.getScriptProperties().getProperty('ULTIMA_SYNC_TS') || 0), manualPed: Number(PropertiesService.getScriptProperties().getProperty('MANUAL_TS') || 0), rotas: (function () { try { return rotasParaPainel_(); } catch (e) { return null; } })(), inativos: inat,
     termo: { resumo: resumo, pendentes: pend }
   });
 }
