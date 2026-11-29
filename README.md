@@ -10,6 +10,8 @@ Três painéis criados no Grupo Escoteiro Padre Anchieta 27/SP (Botucatu), abert
 
 ## [Painel de Acompanhamento do Adulto Voluntário](painel-adulto/)
 
+![Visão geral do Painel do Adulto Voluntário: números de formação, registros e acompanhamentos](docs/img/painel-adulto.jpg)
+
 Para o Diretor de Métodos Educativos e os APFs acompanharem a formação dos adultos do grupo:
 
 - adultos ativos vindos do Paxtu, com funções, APF, validade do registro e documentos;
@@ -20,6 +22,8 @@ Para o Diretor de Métodos Educativos e os APFs acompanharem a formação dos ad
 - calendário do grupo, distrital, regional e nacional.
 
 ## [Painel das Ninhadas](painel-ninhadas/) (Ramo Filhotes)
+
+![Visão geral do Painel das Ninhadas: avisos, previsão do tempo, números e próximas atividades](docs/img/painel-ninhadas.jpg)
 
 Para a chefia de seção do Ramo Filhotes:
 
@@ -33,6 +37,8 @@ Para a chefia de seção do Ramo Filhotes:
 
 ## [Painel Caça ao Tesouro](painel-caca-ao-tesouro/)
 
+![Painel Caça ao Tesouro: formulário e roteiro da chefia de uma atividade conjunta (exemplo fictício)](docs/img/painel-caca-ao-tesouro.jpg)
+
 Monta caças ao tesouro prontas para imprimir para os cinco ramos, em três níveis de dificuldade: sinais de pista, códigos (Morse, Pigpen, César, Vigenère), coordenadas GPS e outras formas de esconder a pista, sempre com uma dica para dobrar no cartão. Gera o roteiro da chefia com as respostas, os cartões, a lista de materiais e o checklist de segurança, e permite atividades conjuntas de várias seções no mesmo percurso.
 
 ## Como usar
@@ -44,6 +50,8 @@ Cada painel é independente e tem o próprio passo a passo de instalação no RE
 - Testado com o Paxtu em novembro de 2026.
 - A conexão com o Paxtu (`Paxtu.gs`) é a mesma nos painéis do Adulto e das Ninhadas: se o Paxtu mudar, corrija nos dois.
 - Os painéis seguem as cores da identidade visual da UEB, com contraste ajustado para leitura (WCAG AA), foco visível no teclado e ícones [Lucide](https://lucide.dev) (licença ISC) embutidos no código.
+
+As imagens mostram só números e atividades do grupo; o exemplo da Caça ao Tesouro é fictício.
 
 ## Segurança e privacidade
 
