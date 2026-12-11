@@ -42,3 +42,37 @@ function atividadesParaFotos() {
   sh.getRange(3, 9).setValue('Lido em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
   return linhas.length + ' atividades';
 }
+
+/* E-mails Escoteiros do Brasil dos jovens, para a entrada no site de Fotos.
+   Abre o cadastro de cada jovem no Paxtu e guarda só registro e e-mail na aba oculta "E-mails Jovens".
+   Dado de menor: a aba fica oculta e protegida, e o e-mail não aparece em nenhuma tela. */
+function emailsJovens() {
+  var ss = SpreadsheetApp.getActive(), jv = ss.getSheetByName('Jovens');
+  var v = jv.getDataRange().getDisplayValues(), h = -1;
+  for (var i = 0; i < Math.min(10, v.length); i++) if (String(v[i][0]).trim() === 'Reg') { h = i; break; }
+  if (h < 0) throw new Error('Cabeçalho da aba Jovens não encontrado.');
+  var iSaiu = v[h].indexOf('Saiu do grupo?');
+  var regs = v.slice(h + 1).filter(function (r) { return r[0] && !(iSaiu >= 0 && /^s/i.test(r[iSaiu])); }).map(function (r) { return String(r[0]).trim(); });
+  var jar = paxtuSessao_(), tk = pxToken_(jar), ck = cookieHeader_(jar, hostDe_(PAXTU + '/'));
+  var hd = { 'Cookie': ck, 'User-Agent': 'Mozilla/5.0 PainelEscoteiro', 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' };
+  var cods = [], emails = [];
+  for (var a = 0; a < regs.length; a += 15) {
+    UrlFetchApp.fetchAll(regs.slice(a, a + 15).map(function (r) { return { url: PAXTU + '/associado/associado/lista/carregar?registration=' + encodeURIComponent(r) + '&status=S&page=1', headers: hd, muteHttpExceptions: true, followRedirects: false }; }))
+      .forEach(function (resp) { var m = ''; try { m = (JSON.parse(resp.getContentText()).html || '').match(/data-bs-associate="(\d+)"/); } catch (e) {} cods.push(m ? m[1] : ''); });
+  }
+  for (var b = 0; b < regs.length; b += 15) {
+    var reqs = [];
+    for (var k = b; k < Math.min(b + 15, regs.length); k++) if (cods[k]) reqs.push({ k: k, r: { url: PAXTU + '/associado/perfil', method: 'post', payload: { associate_code: cods[k], _token: tk }, headers: { 'Cookie': ck, 'User-Agent': 'Mozilla/5.0 PainelEscoteiro' }, muteHttpExceptions: true, followRedirects: false } });
+    var res = reqs.length ? UrlFetchApp.fetchAll(reqs.map(function (x) { return x.r; })) : [];
+    reqs.forEach(function (x, q) { emails[x.k] = String(pxCampo_(res[q].getContentText(), 'org-email') || '').trim().toLowerCase(); });
+  }
+  var linhas = regs.map(function (r, k) { return [r, /@escoteiros\.org\.br$/.test(emails[k] || '') ? emails[k] : '']; });
+  var sh = ss.getSheetByName('E-mails Jovens') || ss.insertSheet('E-mails Jovens');
+  sh.clear();
+  sh.getRange(1, 1, 1, 2).setValues([['Reg', 'E-mail Escoteiros do Brasil']]).setFontWeight('bold');
+  if (linhas.length) sh.getRange(2, 1, linhas.length, 2).setValues(linhas);
+  sh.hideSheet();
+  var pr = sh.protect().setDescription('E-mails dos jovens: só a dona do painel edita');
+  pr.removeEditors(pr.getEditors()); pr.addEditor(Session.getEffectiveUser());
+  console.log('E-mails Jovens: ' + linhas.length + ' jovens, ' + linhas.filter(function (l) { return l[1]; }).length + ' com e-mail @escoteiros.org.br');
+}

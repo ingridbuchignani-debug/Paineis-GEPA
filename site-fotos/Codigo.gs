@@ -225,6 +225,20 @@ function membrosPor_(entrada) {
   });
 }
 
+/** Jovem do grupo entrando com a conta @escoteiros.org.br: perfil Família (ver e baixar).
+    O e-mail vem da aba oculta "E-mails Jovens" da planilha do Adulto, lida do Paxtu. */
+function entrarJovem_(email) {
+  let v = [];
+  try { v = SpreadsheetApp.openById(PLANILHA_ADULTO).getSheetByName('E-mails Jovens').getDataRange().getValues(); } catch (e) { return null; }
+  const l = v.slice(1).filter(function (r) { return String(r[1]).trim().toLowerCase() === email; })[0];
+  if (!l) return null;
+  const reg = regBase_(l[0]), j = jovens_()[reg];
+  if (!j) return null;
+  const s = criarSessao_({ chave: 'J' + reg, nome: String(j.nome || '').split(' ')[0] || 'Jovem', perfil: 'Família', albuns: '' });
+  registrar_(s, 'Entrou (conta escoteiros, jovem)', '', '', mascara_(email));
+  return { sessao: s.token, usuario: publico_(s) };
+}
+
 /** Entrada direta: conta @escoteiros.org.br aberta no navegador e cadastrada como Ativo. */
 function entrarDireto() {
   let email = '';
@@ -233,7 +247,7 @@ function entrarDireto() {
   const linhas = rows_('Autorizados').filter(function (r) {
     return String(r['Situação']) === 'Ativo' && String(r['E-mail']).trim().toLowerCase() === email;
   });
-  if (!linhas.length) return null;
+  if (!linhas.length) return entrarJovem_(email);
   const ordem = { 'Escotista': 4, 'Dirigente': 4, 'Chefe': 4, 'Adulto': 3, 'Jovem': 2, 'Família': 1 };
   linhas.sort(function (a, b) { return (ordem[b['Perfil']] || 0) - (ordem[a['Perfil']] || 0); });
   const r = linhas[0];
@@ -326,7 +340,9 @@ function sessao_(token) {
     if (!r) erro_('SESSAO');
     s = { token: token, chave: String(r['Chave']), nome: String(r['Nome']), perfil: String(r['Perfil']),
       validade: new Date(r['Válido até']).getTime(), albuns: String(r['Álbuns'] || '') };
-    if (s.perfil !== 'Convidado') {
+    if (/^J\d/.test(s.chave)) {
+      if (!jovens_()[s.chave.slice(1)]) erro_('SESSAO');
+    } else if (s.perfil !== 'Convidado') {
       const ativo = rows_('Autorizados').some(function (a) { return chaveDe_(a) === s.chave && String(a['Situação']) === 'Ativo'; });
       if (!ativo) erro_('SESSAO');
     }
