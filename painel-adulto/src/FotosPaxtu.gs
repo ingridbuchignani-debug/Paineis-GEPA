@@ -74,5 +74,7 @@ function emailsJovens() {
   sh.hideSheet();
   var pr = sh.protect().setDescription('E-mails dos jovens: só a dona do painel edita');
   pr.removeEditors(pr.getEditors()); pr.addEditor(Session.getEffectiveUser());
-  console.log('E-mails Jovens: ' + linhas.length + ' jovens, ' + linhas.filter(function (l) { return l[1]; }).length + ' com e-mail @escoteiros.org.br');
+  var msg = ('E-mails Jovens: ' + linhas.length + ' jovens, ' + linhas.filter(function (l) { return l[1]; }).length + ' com e-mail @escoteiros.org.br');
+  console.log(msg);
+  try { ss.toast(msg, 'Site de Fotos', 10); } catch (e) {}
 }
