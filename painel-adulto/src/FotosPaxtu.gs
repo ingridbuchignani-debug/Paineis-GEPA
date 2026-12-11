@@ -78,3 +78,11 @@ function emailsJovens() {
   console.log(msg);
   try { ss.toast(msg, 'Site de Fotos', 10); } catch (e) {}
 }
+
+
+/* Roda a emailsJovens sozinha toda 2a feira de madrugada. Rodar uma vez para instalar. */
+function agendarEmailsJovens() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'emailsJovens') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('emailsJovens').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).create();
+  console.log('Agendado: emailsJovens toda segunda-feira, por volta das 4h');
+}
