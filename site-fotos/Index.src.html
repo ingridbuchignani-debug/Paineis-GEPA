@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root{--tx:#1d2a23;--tx2:#55635c;--linha:#e3e9e5;--sup:#fff;--sup2:#f0f3f1;--ouro:#FFC800;--verde:#00853F;--verdeE:#00602f;--azul:#003a6b;--perigo:#c0392b;--r:12px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;color:var(--tx);font:15px/1.45 Montserrat,Arial,sans-serif;background:linear-gradient(180deg,#f6faf8,#e8f0ec) fixed;min-height:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:#0d6b45}
+.oculto{display:none!important}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* faixa do Portal */
+.ban{position:relative;overflow:hidden;border-radius:16px;padding:22px 26px;color:#fff;background:linear-gradient(150deg,#0b3d2a 0%,#00602f 45%,#003a6b 100%);display:flex;align-items:center;gap:18px;box-shadow:0 10px 30px rgba(10,40,25,.18)}
+.ban::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:34px 34px}
+.ban::after{content:"";position:absolute;inset:10px;border:1px solid rgba(255,255,255,.18);border-radius:10px;pointer-events:none}
+.ban>*{position:relative;z-index:1}
+.lg{width:70px;height:70px;border-radius:16px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 18px rgba(0,0,0,.25)}.lg img{width:56px}
+.org{font-size:10.5px;font-weight:800;letter-spacing:.13em;opacity:.85;text-transform:uppercase}
+.ban h1{margin:4px 0;font-size:28px;line-height:1.05;font-weight:800;letter-spacing:-.01em;color:#fff}.ban h1 em{font-style:normal;color:var(--ouro)}
+.ban .sub{color:#fff;opacity:.88;font-size:13px}
+.tag{margin-left:auto;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 13px;font-size:11px;font-weight:700;white-space:nowrap}
+@media(max-width:620px){.ban{padding:12px 14px;gap:10px;border-radius:12px}.ban::after{inset:4px;border-radius:8px}.lg{width:42px;height:42px;border-radius:10px}.lg img{width:34px}.ban h1{font-size:19px}.org,.tag{display:none}.ban .sub{font-size:12px}}
+/* topo */
+#topo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)}
+#topo>img{width:34px;height:34px}
+.marca b{display:block;font-size:14px;font-weight:800;letter-spacing:.02em}.marca b em{font-style:normal;color:var(--verde)}
+.marca small{display:block;font-size:11px;color:var(--tx2)}
+#nav{display:flex;gap:4px;margin-left:auto;align-items:center}
+.nb{padding:8px 12px;border-radius:8px;color:var(--tx2);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.nb.ativo{background:#eef6f1;color:var(--verdeE)}
+.nb.ouro{background:var(--ouro);color:#3a2c00}.nb.ouro.ativo{box-shadow:inset 0 0 0 2px var(--verdeE)}
+.nb .cont{background:var(--perigo);color:#fff;border-radius:999px;font-size:11px;padding:0 6px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--verdeE);color:var(--ouro);font-weight:800;display:grid;place-items:center}
+#menuU{position:absolute;right:12px;top:54px;background:#fff;border:1px solid var(--linha);border-radius:12px;padding:8px;min-width:220px;box-shadow:0 10px 30px rgba(10,40,25,.18)}
+#menuU div{padding:8px 10px;color:var(--tx2);font-size:13px}
+#menuU button{display:block;width:100%;text-align:left;padding:10px;border-radius:8px;font-weight:600}
+#menuU button:hover{background:var(--sup2)}
+#barra{display:none}
+@media(max-width:720px){
+  #nav .nb{display:none}
+  #barra{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.97);border-top:1px solid var(--linha);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #barra button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--tx2);padding:4px 0;position:relative}
+  #barra button.ativo{color:var(--verdeE)}
+  #barra .cont{position:absolute;top:0;right:22%;background:var(--perigo);color:#fff;border-radius:999px;font-size:10px;padding:0 5px}
+  main{padding-bottom:84px!important}
+}
+main{max-width:1180px;margin:0 auto;padding:14px 12px 40px}
+.sec{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--verde);margin:18px 4px 8px}
+h1{font-size:26px;line-height:1.15;margin:6px 0 4px;font-weight:800}
+h2{font-size:18px;margin:0 0 10px;font-weight:800}
+.sub{color:var(--tx2);font-size:13px}
+/* filtros */
+.filtros{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.busca{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #cfe1d6;border-radius:999px;padding:0 14px}
+.busca input{flex:1;background:none;border:0;outline:0;padding:10px 0}
+.chip{padding:7px 14px;border-radius:999px;background:#fff;border:1px solid #cfe1d6;font-size:12.5px;font-weight:700;color:#0d6b45}
+.chip.on{background:var(--verdeE);color:#fff;border-color:var(--verdeE)}
+/* álbuns: cartão do Portal com capa */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+@media(max-width:520px){.grade{grid-template-columns:1fr 1fr;gap:8px}}
+.alb{display:flex;flex-direction:column;text-align:left;background:#fff;border:1px solid var(--linha);border-left:5px solid var(--k,#00853F);border-radius:12px;overflow:hidden;transition:box-shadow .15s,transform .15s}
+.alb:hover{box-shadow:0 8px 22px rgba(0,60,30,.13);transform:translateY(-2px)}
+.alb .capa{aspect-ratio:4/3;background:var(--sup2) center/cover no-repeat;position:relative}
+.alb .nv{position:absolute;top:8px;right:8px;background:var(--ouro);color:#3a2c00;border-radius:6px;padding:2px 8px;font-size:10.5px;font-weight:800;letter-spacing:.06em}
+.alb .tx{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px}
+.alb .r{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--k,#00853F)}
+.alb .t{font-size:15px;font-weight:700;line-height:1.25}
+.alb .a{align-self:flex-start;margin-top:4px;display:inline-flex;align-items:center;gap:6px;background:#f0f3f1;color:#33433b;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700}
+@media(max-width:520px){.alb{border-left-width:4px}.alb .t{font-size:13.5px}.alb .tx{padding:8px 9px 10px}}
+.esq{background:linear-gradient(90deg,#eef2ef 0,#f7f9f8 50%,#eef2ef 100%);background-size:200% 100%;animation:esq 1.2s infinite;min-height:180px}
+@keyframes esq{to{background-position:-200% 0}}
+/* fotos */
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+@media(max-width:520px){.fotos{grid-template-columns:repeat(3,1fr);gap:3px}}
+.ft{aspect-ratio:1;background:#e7eee9 center/cover no-repeat;border-radius:8px;position:relative;min-height:0}
+@media(max-width:520px){.ft{border-radius:4px}}
+.ft.sel{outline:4px solid var(--ouro);outline-offset:-4px}
+.ft .cx{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#0006;border:2px solid #fff}
+.ft.sel .cx{background:var(--ouro);border-color:var(--ouro)}
+.voltar{display:inline-flex;align-items:center;gap:6px;color:#0d6b45;font-weight:700;margin:6px 0 8px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 14px}
+.bt{padding:10px 16px;border-radius:10px;background:#fff;border:1px solid #cfe1d6;color:#0d6b45;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.bt.ouro{background:var(--verdeE);border-color:var(--verdeE);color:#fff}
+.bt.perigo{background:#fdecea;border-color:#f3c3bd;color:var(--perigo)}
+.bt:disabled{opacity:.5}
+.vazio{padding:36px 20px;text-align:center;color:var(--tx2);background:#fff;border-radius:12px;border:1px dashed #cfe1d6}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:14px}
+.card{width:100%;max-width:440px;background:#fff;border:1px solid var(--linha);border-radius:18px;overflow:hidden;box-shadow:0 14px 40px rgba(10,40,25,.14)}
+.card .ban{border-radius:0;box-shadow:none;flex-direction:column;text-align:center;gap:10px;padding:26px 20px 22px}
+.card .ban::after{inset:8px}
+.card .corpo{padding:6px 22px 22px}
+label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+.campo{width:100%;background:#fff;border:1px solid #cfe1d6;border-radius:10px;padding:12px 14px;outline:0}
+.campo:focus{border-color:var(--verde);box-shadow:0 0 0 3px #00853f22}
+.dica{font-size:12px;color:var(--tx2);margin-top:6px}
+.card .bt{width:100%;justify-content:center;margin-top:16px}
+.links{display:flex;justify-content:space-between;gap:8px;margin-top:16px;font-size:13px}
+.links button{color:#0d6b45;font-weight:600;text-decoration:underline}
+.selo{margin-top:18px;text-align:center;font-size:11px;color:var(--tx2);display:flex;gap:6px;justify-content:center;align-items:center}
+.opc{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:10px;background:#fff;border:1px solid #cfe1d6;margin-top:8px;font-weight:600}
+.opc:hover{border-color:var(--verde);background:#eef6f1}
+.codigo{letter-spacing:10px;text-align:center;font-size:24px;font-weight:800}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;background:#fdecea;color:#8e2a20}
+.msg.ok{background:#eef6f1;color:#0d6b45}
+/* foto aberta */
+#lb{position:fixed;inset:0;z-index:50;background:#0b1410;display:flex;flex-direction:column;color:#fff}
+#lb .lt{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+#lb .lt span{flex:1;font-size:13px;color:#bbb}
+#lb .lc{flex:1;position:relative;display:grid;place-items:center;overflow:hidden;touch-action:pan-y}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+#lb .seta{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:#fff2;display:grid;place-items:center}
+#lb .seta.e{left:12px}#lb .seta.d{right:12px}
+@media(max-width:720px){#lb .seta{display:none}}
+#lb .lr{display:flex;justify-content:space-around;padding:10px 8px calc(12px + env(safe-area-inset-bottom))}
+#lb .lr button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#ddd;min-width:64px}
+#lb .lr button.on{color:var(--ouro)}
+#lb .lr button.on svg{fill:var(--ouro)}
+.giro{width:34px;height:34px;border:3px solid #fff3;border-top-color:var(--ouro);border-radius:50%;animation:g 1s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+/* janelas */
+.fundo{position:fixed;inset:0;z-index:60;background:rgba(10,30,20,.55);display:grid;place-items:center;padding:16px}
+.modal{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#fff;border:1px solid var(--linha);border-radius:16px;padding:22px}
+.modal p,.modal li{color:#33433b;font-size:14px}
+.modal ul{padding-left:18px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:14px;font-weight:600}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--verdeE)}
+.modal .acoes{justify-content:flex-end;margin-bottom:0}
+.aviso{background:#fff8dc;border:1px solid #f1d77a;border-left:5px solid var(--ouro);color:#5a4500;border-radius:10px;padding:12px 14px;font-size:13px;margin:10px 0}
+.prog{height:8px;background:#e7eee9;border-radius:999px;overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--verde);transition:width .2s}
+.texto{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:6px 20px 18px}
+.texto h3{color:var(--verde);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:20px 0 6px}
+.texto p,.texto li{color:#33433b}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:70;background:var(--verdeE);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+footer{text-align:center;color:var(--tx2);font-size:12px;padding:20px 16px 30px}
+.lbl{font-size:13px;font-weight:700;margin:10px 0 6px}.cks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.ckt{width:100%;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5d6b64;margin-top:4px}.ck{display:inline-flex;align-items:center;gap:6px;border:1px solid #d5e0da;border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer;background:#fff}.ck input{margin:0;accent-color:#00853F}.ck:has(input:checked){background:#e6f2ec;border-color:#00853F;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="oculto">
+  <div class="card">
+    <div class="ban"><div class="lg"><img src="%%LOGO%%" alt="Logo do GEPA"></div>
+      <div><div class="org">Grupo Escoteiro Padre Anchieta · 27/SP</div><h1>FOTOS DO <em>GEPA</em></h1>
+      <div class="sub">Área exclusiva para associados, famílias e convidados do grupo.</div></div></div>
+    <div class="corpo">
+
+    <div id="l1">
+      <a class="bt ouro" target="_top" href="https://script.google.com/a/macros/escoteiros.org.br/s/AKfycbyajLJBuXsH5IMS9GPwBaxywilEfdmN0uC4pGzrmpBrRCeLJtRXxYMvAJxl2i9o9kCaYQ/exec" style="width:100%;justify-content:center;text-decoration:none;margin-top:6px">Entrar com a conta @escoteiros.org.br</a>
+      <div class="dica" style="text-align:center">Para associados do GEPA. Entra direto, sem código, se a conta dos Escoteiros estiver aberta no navegador.</div>
+      <div class="sec" style="margin:18px 0 0;text-align:center">Famílias e convidados</div>
+      <label for="ent">Registro escoteiro, e-mail ou código de convidado</label>
+      <input id="ent" class="campo" autocomplete="username" placeholder="Ex.: 123456-7 ou seu@email.com">
+      <div class="dica">Famílias podem usar o registro do jovem. Convidados usam o código que receberam dos escotistas.</div>
+      <button class="bt" id="bEnt">Continuar</button>
+    </div>
+
+    <div id="l2" class="oculto">
+      <label>Para qual e-mail enviamos o código?</label>
+      <div id="opcoes"></div>
+    </div>
+
+    <div id="l3" class="oculto">
+      <label for="cod">Digite o código enviado para <span id="pEm"></span></label>
+      <input id="cod" class="campo codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+      <div class="dica">Não chegou? Veja a caixa de spam ou <button class="lnk" id="bReenv" style="color:var(--ouro);text-decoration:underline">envie de novo</button>.</div>
+      <button class="bt ouro" id="bCod">Entrar</button>
+    </div>
+
+    <div id="lMsg" class="msg oculto"></div>
+    <button class="bt" id="bPedir" style="width:100%;justify-content:center;margin-top:10px">Sou responsável e quero pedir acesso</button>
+    <div class="links">
+      <button id="bVolta" class="oculto">Voltar</button>
+      <button data-ir="como">Como funciona</button>
+      <button id="bSup">Preciso de suporte</button>
+    </div>
+    <div class="selo"><svg class="i" style="width:14px;height:14px"><use href="#i-cad"/></svg>Acesso protegido · Fotos de uso interno escoteiro</div>
+    </div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="oculto">
+  <header id="topo">
+    <img src="%%LOGO%%" alt="">
+    <div class="marca"><b>FOTOS DO <em>GEPA</em></b><small>G.E. Padre Anchieta · 27/SP</small></div>
+    <nav id="nav">
+      <button class="nb" data-ir="albuns"><svg class="i"><use href="#i-alb"/></svg>Álbuns</button>
+      <button class="nb" data-ir="fav"><svg class="i"><use href="#i-cor"/></svg>Favoritas</button>
+      <button class="nb ouro" data-ir="rosto" data-so="rosto"><svg class="i"><use href="#i-rosto"/></svg>Buscar por rosto</button>
+      <button class="nb" data-ir="enviar" data-so="enviar"><svg class="i"><use href="#i-env"/></svg>Enviar fotos</button>
+      <button class="nb" data-ir="pend" data-so="chefe"><svg class="i"><use href="#i-ok"/></svg>Aprovar <span class="cont oculto"></span></button>
+      <button class="nb" data-ir="como"><svg class="i"><use href="#i-aj"/></svg>Como usar</button>
+      <button class="av" id="bAv"></button>
+    </nav>
+    <div id="menuU" class="oculto">
+      <div id="mNome"></div>
+      <button data-ir="priv">Privacidade e termo de uso</button>
+      <button id="bSair">Sair</button>
+    </div>
+  </header>
+
+  <main id="tela"></main>
+  <footer>Fotos GEPA · Grupo Escoteiro Padre Anchieta 27/SP · Uso interno escoteiro<br><button data-ir="priv" style="color:var(--tx2);text-decoration:underline">Privacidade e termo de uso</button></footer>
+
+  <nav id="barra">
+    <button data-ir="albuns"><svg class="i"><use href="#i-alb"/></svg>Álbuns</button>
+    <button data-ir="fav"><svg class="i"><use href="#i-cor"/></svg>Favoritas</button>
+    <button data-ir="rosto" data-so="rosto"><svg class="i"><use href="#i-rosto"/></svg>Rosto</button>
+    <button data-ir="enviar" data-so="enviar"><svg class="i"><use href="#i-env"/></svg>Enviar</button>
+    <button data-ir="pend" data-so="chefe"><svg class="i"><use href="#i-ok"/></svg>Aprovar<span class="cont oculto"></span></button>
+    <button data-ir="como"><svg class="i"><use href="#i-aj"/></svg>Ajuda</button>
+  </nav>
+</section>
+
+<!-- LIGHTBOX -->
+<div id="lb" class="oculto">
+  <div class="lt">
+    <button id="lbX" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
+    <span id="lbN"></span>
+  </div>
+  <div class="lc" id="lbC">
+    <div class="giro" id="lbG"></div>
+    <img id="lbI" alt="">
+    <button class="seta e" id="lbE" aria-label="Anterior"><svg class="i"><use href="#i-e"/></svg></button>
+    <button class="seta d" id="lbD" aria-label="Próxima"><svg class="i"><use href="#i-d"/></svg></button>
+  </div>
+  <div class="lr">
+    <button id="lbF"><svg class="i"><use href="#i-cor"/></svg>Favoritar</button>
+    <button id="lbB"><svg class="i"><use href="#i-bx"/></svg>Baixar</button>
+    <button id="lbR"><svg class="i"><use href="#i-ret"/></svg>Pedir retirada</button>
+  </div>
+</div>
+
+<div id="modais"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-alb" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-cor" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></symbol>
+  <symbol id="i-env" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-bx" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-aj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h0"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-e" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-d" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-ret" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+  <symbol id="i-cad" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-rosto" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<script>
+(function(){
+"use strict";
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const st = {
+  token: null, u: null, albuns: [], novoDesde: 0, filtroAno: 'Todos', busca: '', secao: '',
+  album: null, fotos: [], mini: {}, lbI: 0, lbLista: null, baixouAviso: false, pendentes: 0
+};
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const DIAS = ['Domingo','2ª Feira','3ª Feira','4ª Feira','5ª Feira','6ª Feira','Sábado'];
+function dtCurta(t){const d=new Date(t);if(d.getDate()===1&&d.getMonth()===0)return String(d.getFullYear());return String(d.getDate()).padStart(2,'0')+' '+MESES[d.getMonth()]+' '+d.getFullYear();}
+function dtLonga(t){const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()+' ('+DIAS[d.getDay()]+')';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* armazenamento local com proteção */
+const loc = {
+  get(k,d){try{const v=localStorage.getItem('fg_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem('fg_'+k,JSON.stringify(v));}catch(e){}},
+  del(k){try{localStorage.removeItem('fg_'+k);}catch(e){}}
+};
+
+/* chamada ao servidor */
+function srv(fn,...args){
+  return new Promise((ok,falha)=>{
+    google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{
+      const m=(e&&e.message)||String(e);
+      if(/SESSAO/.test(m)){loc.del('token');st.token=null;mostrarLogin();falha(new Error('Sua sessão terminou. Entre de novo.'));return;}
+      falha(new Error(m.replace(/^Error:\s*/,'')));
+    })[fn](...args);
+  });
+}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
+
+/* ---------------- LOGIN ---------------- */
+let lEnt='',lIdx=0;
+function mostrarLogin(){
+  $('#app').classList.add('oculto');$('#login').classList.remove('oculto');
+  passo(1);
+}
+function passo(n){
+  ['l1','l2','l3'].forEach((id,i)=>$('#'+id).classList.toggle('oculto',i!==n-1));
+  $('#bVolta').classList.toggle('oculto',n===1);
+  lMsg('');
+  if(n===1)setTimeout(()=>$('#ent').focus(),50);
+  if(n===3)setTimeout(()=>$('#cod').focus(),50);
+}
+function lMsg(t,ok){const m=$('#lMsg');m.textContent=t;m.classList.toggle('oculto',!t);m.classList.toggle('ok',!!ok);}
+function ocupado(b,s){b.disabled=s;if(s){b.dataset.t=b.textContent;b.textContent='Aguarde...';}else if(b.dataset.t)b.textContent=b.dataset.t;}
+
+$('#bEnt').onclick=async()=>{
+  lEnt=$('#ent').value.trim();if(!lEnt)return lMsg('Digite seu registro, e-mail ou código.');
+  const b=$('#bEnt');ocupado(b,true);
+  try{
+    const r=await srv('iniciarLogin',lEnt);
+    if(r.sessao)return entrou(r);
+    if(r.opcoes.length===1){lIdx=0;await mandarCodigo();}
+    else{
+      $('#opcoes').innerHTML=r.opcoes.map((e,i)=>`<button class="opc" data-i="${i}">${esc(e)}</button>`).join('');
+      $$('#opcoes .opc').forEach(o=>o.onclick=async()=>{lIdx=+o.dataset.i;o.disabled=true;try{await mandarCodigo();}catch(e){lMsg(e.message);}o.disabled=false;});
+      passo(2);
+    }
+  }catch(e){lMsg(e.message);}
+  ocupado(b,false);
+};
+$('#ent').onkeydown=e=>{if(e.key==='Enter')$('#bEnt').click();};
+async function mandarCodigo(){
+  const r=await srv('enviarCodigo',lEnt,lIdx);
+  $('#pEm').textContent=r.enviado;$('#cod').value='';passo(3);lMsg('Código enviado. Ele vale por 10 minutos.',true);
+}
+$('#bReenv').onclick=async()=>{try{await mandarCodigo();}catch(e){lMsg(e.message);}};
+$('#bCod').onclick=async()=>{
+  const c=$('#cod').value.replace(/\D/g,'');if(c.length!==6)return lMsg('O código tem 6 números.');
+  const b=$('#bCod');ocupado(b,true);
+  try{entrou(await srv('confirmarCodigo',lEnt,lIdx,c));}catch(e){lMsg(e.message);}
+  ocupado(b,false);
+};
+$('#cod').oninput=()=>{if($('#cod').value.replace(/\D/g,'').length===6)$('#bCod').click();};
+$('#bVolta').onclick=()=>passo(1);
+$('#bSup').onclick=()=>modal(`<h2>Precisa de ajuda?</h2>
+  <p>Fale com os escotistas da seção, ou escreva para o grupo pelo e-mail de contato.</p>
+  <ul><li>Se não encontrou seu cadastro, peça para os escotistas conferirem seu e-mail na lista de acesso.</li>
+  <li>Se o código não chegou, olhe a caixa de spam e a aba Promoções.</li>
+  <li>Convidados recebem o código diretamente dos escotistas.</li></ul>`,[['Fechar']]);
+
+$('#bPedir').onclick=async()=>{
+  const r=await modal(`<h2>Pedir acesso às fotos</h2>
+    <p>Para responsáveis de jovens do GEPA. Os escotistas conferem o pedido e você recebe um e-mail quando o acesso for liberado.</p>
+    <label for="paReg">Registro escoteiro do jovem</label><input id="paReg" class="campo" inputmode="numeric" placeholder="Ex.: 1234567">
+    <div class="dica">Está na carteirinha ou no Paxtu. Pode ser com ou sem o dígito.</div>
+    <label for="paNome">Seu nome completo</label><input id="paNome" class="campo" autocomplete="name">
+    <label for="paEmail">Seu e-mail</label><input id="paEmail" class="campo" type="email" autocomplete="email" placeholder="seu@email.com">
+    <label for="paPar">Parentesco</label><select id="paPar" class="campo"><option value="">Escolha</option><option>Mãe</option><option>Pai</option><option>Responsável legal</option><option>Avó ou avô</option><option>Outro familiar</option></select>
+    <label class="check"><input type="checkbox" id="paOk"><span>Sou responsável legal pelo jovem e <b>autorizo o uso da imagem dele nas Fotos do GEPA</b>, site fechado só para associados e famílias do grupo. Posso retirar esta autorização quando quiser, pedindo aos escotistas.</span></label>`,
+    [['Cancelar'],['Enviar pedido','ouro']],()=>{
+      const v=id=>$('#'+id).value.trim();
+      if(!v('paReg')||v('paNome').length<5||!/@/.test(v('paEmail'))||!v('paPar')){toast('Preencha todos os campos.');return false;}
+      if(!$('#paOk').checked){toast('Marque a autorização para continuar.');return false;}
+      window._pa={registro:v('paReg'),nome:v('paNome'),email:v('paEmail'),parentesco:v('paPar'),autorizo:true};return true;});
+  if(r!==1)return;
+  try{const m=await srv('pedirAcesso',window._pa);lMsg(m,true);}catch(e){lMsg(e.message);}
+};
+
+function entrou(r){
+  st.token=r.sessao;loc.set('token',r.sessao);st.u=r.usuario;iniciarApp();
+}
+
+/* ---------------- APP ---------------- */
+function iniciarApp(){
+  $('#login').classList.add('oculto');$('#app').classList.remove('oculto');
+  $('#bAv').textContent=(st.u.nome||'?').trim().charAt(0).toUpperCase();
+  $('#mNome').innerHTML=`<b style="color:var(--tx)">${esc(st.u.nome)}</b><br>${esc(st.u.perfil==='Chefe'?'Escotista':st.u.perfil)}`;
+  $$('[data-so]').forEach(b=>b.classList.toggle('oculto',!st.u[b.dataset.so]));
+  if(!st.u.aceitou)termo(true);
+  ir(location.hash.replace('#','')||'albuns');
+  if(st.u.chefe)contarPendentes();
+}
+async function contarPendentes(){
+  try{const [l,a]=await Promise.all([srv('listarPendentes',st.token),srv('listarPedidosAcesso',st.token)]);const n=l.length+a.length;st.pendentes=n;
+    $$('.cont').forEach(c=>{c.textContent=n;c.classList.toggle('oculto',!n);});}catch(e){}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ir]');
+  if(b){e.preventDefault();$('#menuU').classList.add('oculto');
+    if(!st.token&&['como','priv'].indexOf(b.dataset.ir)>=0){paginaTexto(b.dataset.ir,true);return;}
+    ir(b.dataset.ir);}
+});
+$('#bAv').onclick=e=>{e.stopPropagation();$('#menuU').classList.toggle('oculto');};
+document.addEventListener('click',e=>{if(!e.target.closest('#menuU'))$('#menuU').classList.add('oculto');});
+$('#bSair').onclick=async()=>{const t=st.token;loc.del('token');st.token=null;try{await srv('sair',t);}catch(e){}mostrarLogin();};
+
+function ir(p){
+  $$('[data-ir]').forEach(b=>b.classList.toggle('ativo',b.dataset.ir===p));
+  window.scrollTo(0,0);
+  if(p==='albuns')telaAlbuns();
+  else if(p==='fav')telaFavoritas();
+  else if(p==='enviar')telaEnviar();
+  else if(p==='pend')telaPendentes();
+  else if(p==='rosto')telaRosto();
+  else if(p==='como'||p==='priv')paginaTexto(p);
+  else if(p.indexOf('a/')===0)abrirAlbum(p.slice(2));
+  else telaAlbuns();
+}
+
+/* ---------- álbuns ---------- */
+async function telaAlbuns(){
+  const t=$('#tela');
+  t.innerHTML=`<div class="ban"><div class="lg"><img src="${LOGO}" alt="Logo do GEPA"></div>
+    <div><div class="org">Grupo Escoteiro Padre Anchieta · 27/SP · Botucatu</div><h1>FOTOS DO <em>GEPA</em></h1>
+    <div class="sub" id="nAlb">Carregando acervo...</div></div><div class="tag">Uso interno escoteiro</div></div>
+  <div class="sec">Álbuns das atividades</div>
+  <div class="filtros">
+    <div class="busca"><svg class="i" style="color:var(--tx2)"><use href="#i-bus"/></svg><input id="fBusca" placeholder="Buscar álbum (ex.: Acampamento, Promessa)" value="${esc(st.busca)}"></div>
+    <div id="fAnos" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <select id="fSec" class="chip" style="padding-right:8px"><option value="">Todas as seções</option></select>
+  </div>
+  <div class="grade" id="gAlb">${'<div class="alb esq"></div>'.repeat(8)}</div>`;
+  try{
+    if(!st.albuns.length){const r=await srv('listarAlbuns',st.token);st.albuns=r.albuns;st.novoDesde=r.novoDesde;}
+    montarFiltros();desenharAlbuns();
+  }catch(e){$('#gAlb').innerHTML=`<div class="vazio" style="grid-column:1/-1">${esc(e.message)}</div>`;}
+}
+function montarFiltros(){
+  const anos=['Todos',...Array.from(new Set(st.albuns.map(a=>a.ano))).sort((a,b)=>(+b||0)-(+a||0))];
+  $('#fAnos').innerHTML=anos.map(a=>`<button class="chip ${a===st.filtroAno?'on':''}" data-ano="${esc(a)}">${esc(a)}</button>`).join('');
+  $$('#fAnos .chip').forEach(c=>c.onclick=()=>{st.filtroAno=c.dataset.ano;montarFiltros();desenharAlbuns();});
+  const secs=Array.from(new Set([].concat.apply([],st.albuns.map(a=>String(a.secao||'').split(', '))).filter(Boolean))).sort();
+  $('#fSec').innerHTML='<option value="">Todas as seções</option>'+secs.map(s=>`<option ${s===st.secao?'selected':''}>${esc(s)}</option>`).join('');
+  $('#fSec').classList.toggle('oculto',!secs.length);
+  $('#fSec').onchange=()=>{st.secao=$('#fSec').value;desenharAlbuns();};
+  $('#fBusca').oninput=()=>{st.busca=$('#fBusca').value;desenharAlbuns();};
+}
+const LOGO=document.querySelector('#topo img').getAttribute('src');
+function corSecao(s){s=semAcento(s||'');
+  if(/filhote|ninhada/.test(s))return '#E74E0F';if(/lobinh|alcateia/.test(s))return '#D9A400';
+  if(/senior|guia/.test(s))return '#8B1538';if(/pioneir|cla/.test(s))return '#C8102E';
+  if(/adult|chefia/.test(s))return '#003a6b';return '#00853F';}
+function semAcento(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+function desenharAlbuns(){
+  const q=semAcento(st.busca.trim());
+  const l=st.albuns.filter(a=>(st.filtroAno==='Todos'||a.ano===st.filtroAno)&&(!st.secao||String(a.secao||'').split(', ').indexOf(st.secao)>=0)&&(!q||semAcento(a.nome+' '+a.secao).indexOf(q)>=0));
+  $('#nAlb').textContent=st.albuns.length+' álbuns · encontros e atividades do grupo';
+  const g=$('#gAlb');
+  if(!l.length){g.innerHTML='<div class="vazio" style="grid-column:1/-1">Nenhum álbum encontrado.</div>';return;}
+  g.innerHTML=l.map(a=>`<button class="alb" data-alb="${a.id}" style="--k:${corSecao(String(a.secao||'').split(', ')[0])}">
+    <div class="capa" data-capa="${a.capa}">${a.atualizado>st.novoDesde?'<span class="nv">NOVO</span>':''}</div>
+    <span class="tx"><span class="r">${dtCurta(a.data)}${a.secao?' · '+esc(a.secao):''}</span><span class="t">${esc(a.nome)}</span>
+    <span class="a">${a.qtd} fotos <svg class="i" style="width:13px;height:13px"><use href="#i-d"/></svg></span></span></button>`).join('');
+  $$('#gAlb .alb').forEach(b=>b.onclick=()=>{location.hash='a/'+b.dataset.alb;ir('a/'+b.dataset.alb);});
+  carregarCapas();
+}
+async function carregarCapas(){
+  const capas=$$('[data-capa]').filter(c=>!c.style.backgroundImage);
+  for(let i=0;i<capas.length;i+=6){
+    const lote=capas.slice(i,i+6);
+    await Promise.all(lote.map(async c=>{
+      const id=c.dataset.capa,alb=c.parentElement.dataset.alb;
+      if(st.mini[id]){c.style.backgroundImage=`url(${st.mini[id]})`;return;}
+      try{const r=await srv('imagens',st.token,alb,[id],400);if(r[id]){st.mini[id]=r[id];c.style.backgroundImage=`url(${r[id]})`;}}catch(e){}
+    }));
+  }
+}
+
+/* ---------- álbum ---------- */
+async function abrirAlbum(id){
+  if(!st.albuns.length){try{const r=await srv('listarAlbuns',st.token);st.albuns=r.albuns;st.novoDesde=r.novoDesde;}catch(e){}}
+  const a=st.albuns.find(x=>x.id===id);
+  const t=$('#tela');
+  if(!a){t.innerHTML='<div class="vazio">Álbum não encontrado.</div>';return;}
+  st.album=a;
+  t.innerHTML=`<button class="voltar" data-ir="albuns"><svg class="i"><use href="#i-e"/></svg>Álbuns</button>
+    <div class="ban"><div><div class="org">${dtLonga(a.data)}${a.secao?' · '+esc(a.secao):''}</div>
+    <h1>${esc(a.nome)}</h1><div class="sub">${a.qtd} fotos</div></div></div>
+    <div class="acoes">${st.u.enviar?`<button class="bt" id="bAddF"><svg class="i"><use href="#i-env"/></svg>Enviar fotos para este álbum</button>`:''}</div>
+    <div class="fotos" id="gFt">${'<div class="ft esq"></div>'.repeat(Math.min(a.qtd,24))}</div><div id="sent" style="height:40px"></div>`;
+  if($('#bAddF'))$('#bAddF').onclick=()=>{loc.set('envAlb',a.id);ir('enviar');};
+  try{
+    st.fotos=await srv('listarFotos',st.token,id);
+    $('#gFt').innerHTML=st.fotos.map((f,i)=>`<button class="ft" data-i="${i}" data-id="${f}"></button>`).join('');
+    $$('#gFt .ft').forEach(b=>b.onclick=()=>abrirLb(+b.dataset.i,null));
+    observarMinis('#gFt',id);
+  }catch(e){$('#gFt').innerHTML=`<div class="vazio" style="grid-column:1/-1">${esc(e.message)}</div>`;}
+}
+function observarMinis(sel,alb){
+  const fila=[];let rodando=false;
+  async function puxar(){
+    if(rodando)return;rodando=true;
+    while(fila.length){
+      const lote=fila.splice(0,24).filter(el=>!st.mini[el.dataset.id]);
+      if(!lote.length)continue;
+      try{const r=await srv('imagens',st.token,alb,lote.map(x=>x.dataset.id),400);
+        lote.forEach(el=>{const d=r[el.dataset.id];if(d){st.mini[el.dataset.id]=d;el.style.backgroundImage=`url(${d})`;}});
+      }catch(e){break;}
+    }
+    rodando=false;
+  }
+  const io=new IntersectionObserver(ents=>{
+    ents.forEach(en=>{if(en.isIntersecting){const el=en.target;io.unobserve(el);
+      if(st.mini[el.dataset.id])el.style.backgroundImage=`url(${st.mini[el.dataset.id]})`;else fila.push(el);}});
+    puxar();
+  },{rootMargin:'600px'});
+  $$(sel+' [data-id]').forEach(el=>io.observe(el));
+}
+
+/* ---------- lightbox ---------- */
+let lbAtual=null;
+function abrirLb(i,lista){
+  st.lbLista=lista||st.fotos.map(f=>({id:f,alb:st.album.id}));
+  st.lbI=i;$('#lb').classList.remove('oculto');document.body.style.overflow='hidden';mostrarLb();
+}
+function fecharLb(){$('#lb').classList.add('oculto');document.body.style.overflow='';}
+const grandes={};
+async function mostrarLb(){
+  const f=st.lbLista[st.lbI];lbAtual=f.id;
+  $('#lbN').textContent=(st.lbI+1)+' de '+st.lbLista.length;
+  $('#lbB').classList.toggle('oculto',!st.u.baixar);
+  $('#lbF').classList.toggle('on',ehFav(f.id));
+  const img=$('#lbI');
+  if(st.mini[f.id])img.src=st.mini[f.id];else img.removeAttribute('src');
+  $('#lbG').classList.toggle('oculto',!!grandes[f.id]);
+  if(grandes[f.id]){img.src=grandes[f.id];return;}
+  try{const r=await srv('imagens',st.token,f.alb,[f.id],1600);if(r[f.id]){grandes[f.id]=r[f.id];if(lbAtual===f.id)img.src=r[f.id];}}catch(e){toast(e.message);}
+  if(lbAtual===f.id)$('#lbG').classList.add('oculto');
+  const n=st.lbLista[st.lbI+1];
+  if(n&&!grandes[n.id])srv('imagens',st.token,n.alb,[n.id],1600).then(r=>{if(r[n.id])grandes[n.id]=r[n.id];}).catch(()=>{});
+}
+function passoLb(d){const n=st.lbI+d;if(n<0||n>=st.lbLista.length)return;st.lbI=n;mostrarLb();}
+$('#lbX').onclick=fecharLb;$('#lbE').onclick=()=>passoLb(-1);$('#lbD').onclick=()=>passoLb(1);
+document.addEventListener('keydown',e=>{if($('#lb').classList.contains('oculto'))return;
+  if(e.key==='ArrowLeft')passoLb(-1);if(e.key==='ArrowRight')passoLb(1);if(e.key==='Escape')fecharLb();});
+(()=>{let x0=null,y0=null;const c=$('#lbC');
+  c.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+  c.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))passoLb(dx<0?1:-1);else if(dy>90)fecharLb();x0=null;},{passive:true});
+})();
+/* favoritas */
+function favs(){return loc.get('fav_'+st.u.nome,[]);}
+function ehFav(id){return favs().some(f=>f.id===id);}
+$('#lbF').onclick=()=>{const f=st.lbLista[st.lbI];let l=favs();
+  if(ehFav(f.id))l=l.filter(x=>x.id!==f.id);else l.unshift({id:f.id,alb:f.alb});
+  loc.set('fav_'+st.u.nome,l);$('#lbF').classList.toggle('on',ehFav(f.id));toast(ehFav(f.id)?'Adicionada às favoritas':'Removida das favoritas');};
+/* download com marca de rastreio */
+$('#lbB').onclick=async()=>{
+  if(!st.baixouAviso){
+    const ok=await modal(`<h2>Antes de baixar</h2>
+      <div class="aviso"><b>Não aconselhamos publicar nas redes sociais fotos em que apareçam outras crianças e jovens além do seu filho ou filha.</b></div>
+      <p>Ao baixar, você se torna responsável pelo uso que fizer desta foto. Cada download fica registrado e a foto sai com uma marca discreta de identificação.</p>`,
+      [['Cancelar'],['Entendi, baixar','ouro']]);
+    if(ok!==1)return;st.baixouAviso=true;
+  }
+  const f=st.lbLista[st.lbI];
+  try{
+    toast('Preparando a foto...');
+    if(!grandes[f.id]){const r=await srv('imagens',st.token,f.alb,[f.id],1600);grandes[f.id]=r[f.id];}
+    const r=await srv('registrarDownload',st.token,f.alb,f.id);
+    const blob=await marcar(grandes[f.id],'GEPA 27/SP · uso pessoal · '+r.data+' · '+r.rastreio);
+    const nome='GEPA_'+r.rastreio+'.jpg';
+    const arq=new File([blob],nome,{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[arq]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+      try{await navigator.share({files:[arq]});return;}catch(e){if(e.name==='AbortError')return;}
+    }
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+  }catch(e){toast(e.message);}
+};
+function marcar(src,texto){
+  return new Promise((ok,falha)=>{const im=new Image();im.onload=()=>{
+    const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
+    x.drawImage(im,0,0);const fs=Math.max(12,Math.round(c.width/70));x.font=`600 ${fs}px system-ui,Arial`;
+    const w=x.measureText(texto).width,p=fs*.6;
+    x.fillStyle='rgba(0,0,0,.45)';x.fillRect(c.width-w-p*3,c.height-fs-p*3,w+p*2,fs+p*2);
+    x.fillStyle='rgba(255,255,255,.9)';x.textBaseline='top';x.fillText(texto,c.width-w-p*2,c.height-fs-p*2);
+    c.toBlob(b=>b?ok(b):falha(new Error('Não foi possível preparar a foto.')),'image/jpeg',.92);
+  };im.onerror=()=>falha(new Error('Não foi possível abrir a foto.'));im.src=src;});
+}
+/* retirada */
+$('#lbR').onclick=async()=>{
+  const ok=await modal(`<h2>Pedir retirada desta foto</h2>
+    <p>A foto sai do site na hora e os escotistas recebem o seu pedido.</p>
+    <label for="mot">Motivo (opcional)</label><textarea id="mot" class="campo" rows="3" placeholder="Ex.: meu filho não tem autorização de imagem"></textarea>`,
+    [['Cancelar'],['Retirar foto','perigo']]);
+  if(ok!==1)return;
+  const f=st.lbLista[st.lbI];const mot=(window._mot||'');
+  try{await srv('pedirRetirada',st.token,f.alb,f.id,mot);toast('Foto retirada. Os escotistas foram avisados.');
+    st.lbLista.splice(st.lbI,1);st.fotos=st.fotos.filter(x=>x!==f.id);st.albuns=[];
+    loc.set('fav_'+st.u.nome,favs().filter(x=>x.id!==f.id));
+    if(!st.lbLista.length){fecharLb();ir(location.hash.replace('#','')||'albuns');return;}
+    if(st.lbI>=st.lbLista.length)st.lbI--;mostrarLb();
+    const el=$(`#gFt [data-id="${f.id}"]`);if(el)el.remove();
+  }catch(e){toast(e.message);}
+};
+
+/* ---------- favoritas ---------- */
+function telaFavoritas(){
+  const l=favs();
+  $('#tela').innerHTML=`<div class="sec">SÓ NESTE APARELHO</div><h1>Favoritas</h1>
+    <div class="sub">Toque no coração de uma foto para guardar aqui.</div><div style="height:16px"></div>
+    ${l.length?`<div class="fotos" id="gFav">${l.map((f,i)=>`<button class="ft" data-i="${i}" data-id="${f.id}" data-alb="${f.alb}"></button>`).join('')}</div>`:'<div class="vazio">Você ainda não tem fotos favoritas.</div>'}`;
+  if(!l.length)return;
+  $$('#gFav .ft').forEach(b=>b.onclick=()=>abrirLb(+b.dataset.i,l.map(x=>({id:x.id,alb:x.alb}))));
+  const por={};$$('#gFav .ft').forEach(el=>{(por[el.dataset.alb]=por[el.dataset.alb]||[]).push(el);});
+  Object.keys(por).forEach(async alb=>{
+    const els=por[alb].filter(el=>{if(st.mini[el.dataset.id]){el.style.backgroundImage=`url(${st.mini[el.dataset.id]})`;return false;}return true;});
+    for(let i=0;i<els.length;i+=24){const lote=els.slice(i,i+24);
+      try{const r=await srv('imagens',st.token,alb,lote.map(x=>x.dataset.id),400);
+        lote.forEach(el=>{const d=r[el.dataset.id];if(d){st.mini[el.dataset.id]=d;el.style.backgroundImage=`url(${d})`;}});}catch(e){}}
+  });
+}
+
+/* ---------- enviar ---------- */
+async function telaEnviar(){
+  if(!st.u.enviar){$('#tela').innerHTML='<div class="vazio">O envio de fotos não está liberado para o seu perfil.</div>';return;}
+  if(!st.albuns.length){try{const r=await srv('listarAlbuns',st.token);st.albuns=r.albuns;st.novoDesde=r.novoDesde;}catch(e){}}
+  const pre=loc.get('envAlb','');loc.del('envAlb');
+  const hoje=new Date();const iso=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0')+'-'+String(hoje.getDate()).padStart(2,'0');
+  $('#tela').innerHTML=`<div class="sec">${st.u.chefe?'ESCOTISTAS E DIRIGENTES':'ASSOCIADOS E FAMÍLIAS'}</div><h1>Enviar fotos</h1>
+    <div class="sub">${st.u.chefe?'Suas fotos entram direto no álbum.':'Suas fotos passam pela aprovação dos escotistas antes de aparecer no álbum.'}</div>
+    <div class="aviso" style="margin-top:16px"><b>Antes de enviar:</b> não envie fotos de jovens que não têm autorização de imagem, nem fotos de troca de roupa, banho ou situações constrangedoras. Na dúvida, não envie.</div>
+    <div class="modal" style="max-width:none;max-height:none;margin-top:14px">
+      <label for="eAlb">Álbum</label>
+      <select id="eAlb" class="campo">
+        ${st.u.chefe?'<option value="_novo">+ Criar álbum novo</option>':''}
+        ${st.albuns.map(a=>`<option value="${a.id}" ${a.id===pre?'selected':''}>${esc(dtCurta(a.data)+' · '+a.nome)}</option>`).join('')}
+      </select>
+      <div id="eNovo" class="oculto">
+        <label for="eData">Data da atividade</label><input id="eData" type="date" class="campo" value="${iso}">
+        <label for="eNome">Nome do álbum</label><input id="eNome" class="campo" placeholder="Ex.: Acampamento de Grupo">
+        <div class="lbl">Quem participou (obrigatório)</div>
+        <div class="cks"><div class="ckt">Seções</div><label class="ck"><input type="checkbox" name="eSec" value="Ninhada 1"><span>Ninhada 1</span></label><label class="ck"><input type="checkbox" name="eSec" value="Ninhada 2"><span>Ninhada 2</span></label><label class="ck"><input type="checkbox" name="eSec" value="Alcateia Taquara-Poca"><span>Alcateia Taquara-Poca</span></label><label class="ck"><input type="checkbox" name="eSec" value="Alcateia Princesa da Serra"><span>Alcateia Princesa da Serra</span></label><label class="ck"><input type="checkbox" name="eSec" value="Alcateia Ibitipoca"><span>Alcateia Ibitipoca</span></label><label class="ck"><input type="checkbox" name="eSec" value="Tropa Escoteira - Kaiowá"><span>Tropa Escoteira - Kaiowá</span></label><label class="ck"><input type="checkbox" name="eSec" value="Tropa Escoteira - Ybytukatu"><span>Tropa Escoteira - Ybytukatu</span></label><label class="ck"><input type="checkbox" name="eSec" value="Tropa Sênior - Peabiru"><span>Tropa Sênior - Peabiru</span></label><label class="ck"><input type="checkbox" name="eSec" value="Pioneiro Clã Frei Fidelis"><span>Pioneiro Clã Frei Fidelis</span></label><div class="ckt">Ou o tipo de atividade</div><label class="ck"><input type="checkbox" name="eSec" value="Atividade de grupo"><span>Atividade de grupo</span></label><label class="ck"><input type="checkbox" name="eSec" value="Atividade distrital"><span>Atividade distrital</span></label><label class="ck"><input type="checkbox" name="eSec" value="Atividade regional"><span>Atividade regional</span></label><label class="ck"><input type="checkbox" name="eSec" value="Atividade nacional"><span>Atividade nacional</span></label></div>
+      </div>
+      <label>Fotos</label>
+      <input id="eArq" type="file" accept="image/*" multiple class="campo">
+      <div class="dica">As fotos são reduzidas no próprio celular antes de subir, para ficarem leves.</div>
+      <div class="acoes" style="margin-bottom:0"><button class="bt ouro" id="eBt"><svg class="i"><use href="#i-env"/></svg>Enviar</button></div>
+      <div id="eSt" class="sub" style="margin-top:8px"></div><div class="prog"><i id="ePr"></i></div>
+    </div>`;
+  const sel=$('#eAlb');const alt=()=>$('#eNovo').classList.toggle('oculto',sel.value!=='_novo');sel.onchange=alt;
+  if(st.u.chefe&&!pre)sel.value=st.albuns.length?st.albuns[0].id:'_novo';alt();
+  $('#eBt').onclick=enviarFotos;
+}
+async function enviarFotos(){
+  const arqs=Array.from($('#eArq').files||[]);if(!arqs.length)return toast('Escolha as fotos.');
+  const b=$('#eBt');b.disabled=true;
+  let alb=$('#eAlb').value;
+  try{
+    if(alb==='_novo'){
+      const nm=$('#eNome').value.trim();if(!nm){b.disabled=false;return toast('Dê um nome ao álbum.');}
+      const sc=Array.from(document.querySelectorAll('input[name=eSec]:checked')).map(x=>x.value);if(!sc.length){b.disabled=false;return toast('Marque a seção ou o tipo de atividade.');}
+      alb=(await srv('criarAlbum',st.token,$('#eData').value,nm,sc.join(', '))).id;
+    }
+    let ok=0,pend=false;
+    for(let i=0;i<arqs.length;i++){
+      $('#eSt').textContent=`Enviando ${i+1} de ${arqs.length}...`;
+      try{const b64=await reduzir(arqs[i]);const r=await srv('enviarFoto',st.token,alb,arqs[i].name,b64);ok++;pend=r.pendente;}
+      catch(e){toast(arqs[i].name+': '+e.message);}
+      $('#ePr').style.width=((i+1)/arqs.length*100)+'%';
+    }
+    st.albuns=[];
+    $('#eSt').textContent=ok+' de '+arqs.length+' fotos enviadas.'+(pend?' Elas aparecem no álbum depois da aprovação dos escotistas.':'');
+    $('#eArq').value='';
+  }catch(e){toast(e.message);}
+  b.disabled=false;
+}
+function reduzir(arq){
+  return new Promise((ok,falha)=>{
+    const url=URL.createObjectURL(arq);const im=new Image();
+    im.onload=()=>{const M=2048;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+      const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg',.85).split(',')[1]);};
+    im.onerror=()=>{URL.revokeObjectURL(url);falha(new Error('formato não suportado'));};im.src=url;
+  });
+}
+
+/* ---------- aprovar (chefia) ---------- */
+async function telaPendentes(){
+  if(!st.u.chefe){$('#tela').innerHTML='<div class="vazio">Área da chefia.</div>';return;}
+  $('#tela').innerHTML=`<div class="sec">ESCOTISTAS E DIRIGENTES</div><h1>Aprovar</h1>
+    <div class="sub">Confira se todos os jovens das fotos têm autorização de imagem antes de aprovar.</div>
+    <div class="acoes"><button class="bt" id="pTodas">Selecionar todas</button><button class="bt ouro" id="pAp"><svg class="i"><use href="#i-ok"/></svg>Aprovar</button><button class="bt perigo" id="pRe"><svg class="i"><use href="#i-x"/></svg>Recusar</button></div>
+    <div id="pAcesso"></div>
+    <div class="sec">Fotos enviadas pelas famílias</div>
+    <div id="pLista"><div class="vazio">Carregando...</div></div>`;
+  carregarPedidosAcesso();
+  let l=[];
+  try{l=await srv('listarPendentes',st.token);}catch(e){$('#pLista').innerHTML=`<div class="vazio">${esc(e.message)}</div>`;return;}
+  st.pendentes=l.length;$$('.cont').forEach(c=>{c.textContent=l.length;c.classList.toggle('oculto',!l.length);});
+  if(!l.length){$('#pLista').innerHTML='<div class="vazio">Nenhuma foto esperando aprovação.</div>';return;}
+  const por={};l.forEach(p=>{(por[p.album]=por[p.album]||{nome:p.albumNome,itens:[]}).itens.push(p);});
+  $('#pLista').innerHTML=Object.keys(por).map(k=>`<h2 style="margin-top:18px">${esc(por[k].nome)}</h2>
+    <div class="fotos">${por[k].itens.map(p=>`<button class="ft" data-id="${p.id}" title="${esc(p.por)}"><span class="cx"></span></button>`).join('')}</div>
+    <div class="dica">${por[k].itens.length} foto(s) · enviadas por ${esc(Array.from(new Set(por[k].itens.map(p=>p.por.split(' (')[0]))).join(', '))}</div>`).join('');
+  $$('#pLista .ft').forEach(b=>b.onclick=()=>b.classList.toggle('sel'));
+  $('#pTodas').onclick=()=>{const t=$$('#pLista .ft');const todas=t.every(x=>x.classList.contains('sel'));t.forEach(x=>x.classList.toggle('sel',!todas));};
+  const els=$$('#pLista .ft');
+  for(let i=0;i<els.length;i+=24){const lote=els.slice(i,i+24);
+    try{const r=await srv('imagens',st.token,'_pend',lote.map(x=>x.dataset.id),400);lote.forEach(el=>{if(r[el.dataset.id])el.style.backgroundImage=`url(${r[el.dataset.id]})`;});}catch(e){}}
+  const decidir=async ap=>{const ids=$$('#pLista .ft.sel').map(x=>x.dataset.id);if(!ids.length)return toast('Selecione as fotos.');
+    try{const n=await srv('decidirPendentes',st.token,ids,ap);toast(n+(ap?' foto(s) aprovada(s)':' foto(s) recusada(s)'));st.albuns=[];telaPendentes();}catch(e){toast(e.message);}};
+  $('#pAp').onclick=()=>decidir(true);$('#pRe').onclick=()=>decidir(false);
+}
+
+async function carregarPedidosAcesso(){
+  const box=$('#pAcesso');if(!box)return;
+  let l=[];try{l=await srv('listarPedidosAcesso',st.token);}catch(e){box.innerHTML='';return;}
+  if(!l.length){box.innerHTML='';return;}
+  box.innerHTML=`<div class="sec">Pedidos de acesso (${l.length})</div>`+l.map(p=>`<div class="modal" style="max-width:none;max-height:none;margin-bottom:10px;padding:14px 16px">
+    <b>${esc(p.nome)}</b> <span class="sub">${esc(p.email)}</span><br>
+    <span class="sub">Jovem: <b style="color:var(--tx)">${esc(p.jovem)}</b>${p.secao?' · '+esc(p.secao):''}</span>
+    <div class="dica">${esc(p.obs)}</div>
+    <div class="acoes" style="margin:10px 0 0"><button class="bt ouro" data-ap="${p.linha}">Liberar acesso</button><button class="bt perigo" data-re="${p.linha}">Recusar</button></div></div>`).join('');
+  box.querySelectorAll('[data-ap],[data-re]').forEach(b=>b.onclick=async()=>{
+    const ap=!!b.dataset.ap,lin=+(b.dataset.ap||b.dataset.re);b.disabled=true;
+    try{await srv('decidirAcesso',st.token,lin,ap);toast(ap?'Acesso liberado. A família recebe um e-mail.':'Pedido recusado.');carregarPedidosAcesso();contarPendentes();}
+    catch(e){toast(e.message);b.disabled=false;}
+  });
+}
+
+/* ---------- buscar por rosto (tudo no aparelho) ---------- */
+const FA_URL='https:'+'\/\/cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
+let FA=null,rostoBusca=null;
+async function carregarFA(msg){
+  if(FA)return FA;
+  msg('Preparando o reconhecimento no seu aparelho (só na primeira vez demora um pouco)...');
+  if(!window.faceapi){await new Promise((ok,falha)=>{const sc=document.createElement('script');sc.src=FA_URL+'dist/face-api.js';sc.onload=ok;sc.onerror=()=>falha(new Error('Não consegui baixar o reconhecimento. Confira a internet e tente de novo.'));document.head.appendChild(sc);});}
+  const fa=window.faceapi;
+  try{await fa.tf.setBackend('webgl');}catch(e){}
+  await fa.tf.ready();
+  await Promise.all([fa.nets.ssdMobilenetv1.loadFromUri(FA_URL+'model'),fa.nets.faceLandmark68Net.loadFromUri(FA_URL+'model'),fa.nets.faceRecognitionNet.loadFromUri(FA_URL+'model')]);
+  FA=fa;return fa;
+}
+function imgDe(src){return new Promise((ok,falha)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>falha(new Error('imagem'));i.src=src;});}
+function arquivoParaImg(f){return new Promise((ok,falha)=>{const u=URL.createObjectURL(f);const i=new Image();i.onload=()=>{
+  const M=1024,k=Math.min(1,M/Math.max(i.naturalWidth,i.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);
+  c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c);};i.onerror=()=>{URL.revokeObjectURL(u);falha(new Error('Não consegui abrir essa foto.'));};i.src=u;});}
+async function telaRosto(){
+  if(!st.u.rosto){$('#tela').innerHTML='<div class="vazio">A busca por rosto não está liberada para o seu perfil.</div>';return;}
+  if(!st.albuns.length){try{const r=await srv('listarAlbuns',st.token);st.albuns=r.albuns;st.novoDesde=r.novoDesde;}catch(e){}}
+  const anos=Array.from(new Set(st.albuns.map(a=>a.ano))).sort((a,b)=>(+b||0)-(+a||0));
+  $('#tela').innerHTML=`<div class="ban"><div><div class="org">Fotos do GEPA</div><h1>BUSCAR POR <em>ROSTO</em></h1>
+    <div class="sub">Ache as suas fotos, ou as de um jovem pelo qual você é responsável, a partir de uma foto do rosto.</div></div></div>
+    <div class="aviso" style="margin-top:14px"><b>A foto do rosto não sai do seu aparelho.</b> O reconhecimento roda aqui mesmo, no seu celular ou computador. Nada do rosto é enviado nem guardado pelo GEPA, e tudo some quando você fecha a página.</div>
+    <div class="modal" style="max-width:none;max-height:none">
+      <label>1. Foto do rosto</label>
+      <input id="rArq" type="file" accept="image/*" class="campo">
+      <div class="dica">Use uma foto de frente, com o rosto bem visível e só uma pessoa.</div>
+      <div id="rPrev" style="margin-top:8px"></div>
+      <label for="rOnde">2. Onde procurar</label>
+      <select id="rOnde" class="campo">
+        <option value="r90">Álbuns dos últimos 3 meses</option>
+        ${anos.map(a=>`<option value="ano:${esc(a)}">Todos os álbuns de ${esc(a)}</option>`).join('')}
+        <optgroup label="Um álbum">${st.albuns.map(a=>`<option value="alb:${a.id}">${esc(dtCurta(a.data)+' · '+a.nome)} (${a.qtd})</option>`).join('')}</optgroup>
+      </select>
+      <div class="dica" id="rQtd"></div>
+      <label class="check"><input type="checkbox" id="rOk"><span>O rosto da foto é <b>meu</b> ou de um <b>jovem pelo qual sou responsável</b>, e autorizo usar essa imagem <b>só para esta busca, no meu aparelho</b>.</span></label>
+      <div class="acoes" style="margin-bottom:0"><button class="bt ouro" id="rBt"><svg class="i"><use href="#i-rosto"/></svg>Buscar</button><button class="bt oculto" id="rPara">Parar</button></div>
+      <div id="rSt" class="sub" style="margin-top:8px"></div><div class="prog"><i id="rPr"></i></div>
+    </div>
+    <div class="sec" id="rTit" style="display:none">Fotos parecidas</div>
+    <div class="fotos" id="rRes"></div>`;
+  const escopo=()=>{const v=$('#rOnde').value;const lim=Date.now()-90*864e5;
+    let l=v==='r90'?st.albuns.filter(a=>a.data>=lim):v.indexOf('ano:')===0?st.albuns.filter(a=>a.ano===v.slice(4)):st.albuns.filter(a=>a.id===v.slice(4));
+    return l;};
+  const mostraQtd=()=>{const l=escopo();const n=l.reduce((t,a)=>t+a.qtd,0);
+    $('#rQtd').textContent=l.length+' álbum(ns), '+n+' fotos'+(n>800?'. Vamos analisar as 800 mais recentes; para o resto, escolha um álbum.':'.')+(n>300?' Pode levar alguns minutos.':'');};
+  $('#rOnde').onchange=mostraQtd;mostraQtd();
+  let refCanvas=null;
+  $('#rArq').onchange=async()=>{const f=$('#rArq').files[0];if(!f)return;
+    try{refCanvas=await arquivoParaImg(f);refCanvas.style.cssText='max-width:140px;max-height:140px;border-radius:10px';$('#rPrev').innerHTML='';$('#rPrev').appendChild(refCanvas);}catch(e){toast(e.message);}};
+  $('#rPara').onclick=()=>{if(rostoBusca)rostoBusca.parar=true;};
+  $('#rBt').onclick=async()=>{
+    if(!refCanvas)return toast('Escolha a foto do rosto.');
+    if(!$('#rOk').checked)return toast('Marque a autorização para buscar.');
+    const albs=escopo();if(!albs.length)return toast('Nenhum álbum nesse período.');
+    const msg=t=>{$('#rSt').textContent=t;};
+    $('#rBt').disabled=true;$('#rPara').classList.remove('oculto');$('#rRes').innerHTML='';$('#rTit').style.display='none';$('#rPr').style.width='0';
+    const busca={parar:false};rostoBusca=busca;const achadas=[];let feitas=0,total=0;
+    try{
+      const fa=await carregarFA(msg);
+      const opt=new fa.SsdMobilenetv1Options({minConfidence:0.4});
+      msg('Lendo o rosto da foto escolhida...');
+      const refs=await fa.detectAllFaces(refCanvas,opt).withFaceLandmarks().withFaceDescriptors();
+      if(!refs.length)throw new Error('Não encontrei um rosto nessa foto. Tente outra, de frente e mais de perto.');
+      refs.sort((a,b)=>b.detection.box.area-a.detection.box.area);const alvo=refs[0].descriptor;
+      let lista=[];for(const a of albs){if(busca.parar)break;const ids=await srv('listarFotos',st.token,a.id);ids.forEach(id=>lista.push({id,alb:a.id}));if(lista.length>=800)break;}
+      lista=lista.slice(0,800);total=lista.length;
+      for(let i=0;i<lista.length&&!busca.parar;i+=12){
+        const lote=lista.slice(i,i+12);const por={};lote.forEach(f=>{(por[f.alb]=por[f.alb]||[]).push(f.id);});
+        const imgs={};for(const alb in por){try{Object.assign(imgs,await srv('imagens',st.token,alb,por[alb],800));}catch(e){}}
+        for(const f of lote){
+          if(busca.parar)break;feitas++;
+          const src=imgs[f.id];if(!src)continue;
+          try{const im=await imgDe(src);const ds=await fa.detectAllFaces(im,opt).withFaceLandmarks().withFaceDescriptors();
+            let melhor=9;ds.forEach(d=>{const x=fa.euclideanDistance(alvo,d.descriptor);if(x<melhor)melhor=x;});
+            if(melhor<0.52){achadas.push({id:f.id,alb:f.alb,d:melhor});st.mini[f.id]=st.mini[f.id]||src;mostrarAchadas(achadas);}
+          }catch(e){}
+          msg(`Analisando ${feitas} de ${total} fotos · ${achadas.length} parecida(s)`);$('#rPr').style.width=(feitas/total*100)+'%';
+        }
+      }
+      msg((busca.parar?'Busca parada. ':'Pronto. ')+achadas.length+' foto(s) parecida(s) em '+feitas+' analisadas.'+(achadas.length?' Confira: às vezes aparece alguém parecido.':''));
+      try{await srv('registrarBuscaRosto',st.token,$('#rOnde').selectedOptions[0].textContent,feitas,achadas.length);}catch(e){}
+    }catch(e){msg(e.message||'Não foi possível buscar agora.');}
+    $('#rBt').disabled=false;$('#rPara').classList.add('oculto');rostoBusca=null;
+  };
+}
+function mostrarAchadas(l){
+  l.sort((a,b)=>a.d-b.d);$('#rTit').style.display='';
+  $('#rRes').innerHTML=l.map((f,i)=>`<button class="ft" data-i="${i}" style="background-image:url(${st.mini[f.id]})"></button>`).join('');
+  $$('#rRes .ft').forEach(b=>b.onclick=()=>abrirLb(+b.dataset.i,l.map(x=>({id:x.id,alb:x.alb}))));
+}
+
+/* ---------- textos ---------- */
+const TXT={
+como:`<h1>Como usar</h1>
+<h3>Entrar</h3><p>Digite seu registro escoteiro ou o seu e-mail. Famílias podem usar o registro do jovem. Enviamos um código de 6 números para o e-mail cadastrado. O celular fica conectado por 30 dias.</p>
+<p>Convidados entram com o código que receberam dos escotistas. Responsáveis que ainda não têm acesso tocam em <b>Sou responsável e quero pedir acesso</b> na tela de entrada.</p>
+<h3>Ver as fotos</h3><p>Toque em um álbum. Na foto aberta, arraste para o lado para passar e para baixo para fechar.</p>
+<h3>Favoritas</h3><p>Toque no coração para guardar a foto na aba Favoritas. Elas ficam só neste aparelho.</p>
+<h3>Buscar por rosto</h3><p>Escolha uma foto do rosto (o seu, ou o de um jovem pelo qual você é responsável) e onde procurar. O reconhecimento roda no seu aparelho: a foto do rosto não é enviada nem guardada. Às vezes aparece alguém parecido, então confira as fotos encontradas.</p>
+<h3>Baixar</h3><p>Use o botão Baixar. A foto sai com uma pequena marca de identificação, e o download fica registrado.</p>
+<h3>Enviar fotos</h3><p>Associados e famílias podem enviar fotos pela aba Enviar. As fotos passam pela aprovação dos escotistas, menos as enviadas por escotistas e dirigentes. Não envie fotos de jovens sem autorização de imagem.</p>
+<h3>Pedir retirada</h3><p>Se uma foto não deveria estar no site, abra a foto e toque em Pedir retirada. Ela sai do site na hora e os escotistas são avisados.</p>
+<h3>Para escotistas: subir fotos pelo Drive</h3><p>Também dá para soltar as fotos direto no banco de imagens, em drive-27.sp › Fotos GEPA › Ano › Mês, do jeito que já é feito hoje. Crie uma pasta por atividade com o nome no formato <b>AAAA-MM-DD - Nome da atividade [Seção]</b>, por exemplo "2026-12-05 - Acampamento de Grupo" ou "2026-04-17 a 20 - Acampamento Praia [Kaiowá]". O álbum aparece no site em até 15 minutos. A pasta Fotos Chefia não aparece no site.</p>`,
+priv:`<h1>Privacidade e termo de uso</h1>
+<h3>Para que servem as fotos</h3><p>Este site guarda as fotos das atividades do Grupo Escoteiro Padre Anchieta para que associados e famílias possam ver e guardar as lembranças das atividades. As fotos não são públicas: só entra quem está cadastrado pelos escotistas ou recebeu um código de convidado.</p>
+<h3>Autorização de imagem</h3><p>Só publicamos fotos de jovens cujos responsáveis autorizaram o uso de imagem. Quem retirar a autorização terá as fotos do jovem retiradas do site.</p>
+<h3>Uso das fotos baixadas</h3><p><b>Não aconselhamos publicar em redes sociais ou repassar fotos em que apareçam outras crianças e jovens além do seu filho ou filha.</b> A partir do download, a responsabilidade pelo uso da foto é de quem baixou. Cada download fica registrado e a foto recebe uma marca de identificação.</p>
+<h3>Busca por rosto</h3><p>A busca por rosto é opcional e roda só no aparelho de quem busca. A foto do rosto e os dados do reconhecimento não são enviados ao GEPA nem guardados. Registramos apenas que a busca foi feita, por quem, quando e em quais álbuns.</p>
+<h3>O que registramos</h3><p>Registramos quem entrou, quais álbuns abriu, quais fotos baixou, enviou ou pediu para retirar, e quando. Esse registro serve para proteger as crianças e jovens e só é consultado pela diretoria do grupo.</p>
+<h3>Onde ficam as fotos</h3><p>As fotos ficam guardadas no Google Drive da conta institucional do grupo, que pode usar servidores fora do Brasil. Elas não ficam abertas por link: só aparecem para quem entrou no site.</p>
+<h3>Seus direitos</h3><p>Você pode pedir a retirada de qualquer foto do seu filho ou filha pelo botão Pedir retirada, e pedir informações ou a exclusão de dados à diretoria pelo e-mail de contato do grupo<span id="ctt"></span>.</p>
+<h3>Quem pode acessar</h3><p>Associados ativos, familiares cadastrados e convidados com código. Quando o jovem deixa o grupo, o acesso da família é encerrado.</p>`
+};
+function paginaTexto(p,deFora){
+  const html=`<div class="texto">${TXT[p]}</div>`;
+  if(deFora){modal(html,[['Fechar']]);}
+  else{$('#tela').innerHTML=html+(p==='priv'?`<div class="acoes" style="margin-top:20px"><button class="bt" id="bVerTermo">Ver o termo que aceitei</button></div>`:'');
+    if($('#bVerTermo'))$('#bVerTermo').onclick=()=>termo(false);}
+  const c=$('#ctt');if(c&&st.u&&st.u.contato)c.innerHTML=': <a href="mailto:'+esc(st.u.contato)+'">'+esc(st.u.contato)+'</a>';
+}
+
+/* ---------- termo ---------- */
+async function termo(obrig){
+  const html=`<h2>Termo de uso das Fotos GEPA</h2>
+    <p>Estas fotos são de uso interno do Grupo Escoteiro Padre Anchieta e mostram crianças e jovens. Para entrar, você concorda que:</p>
+    <ul>
+      <li>não vai publicar em redes sociais nem repassar fotos em que apareçam outras crianças e jovens além do seu filho ou filha;</li>
+      <li>a responsabilidade pelo uso das fotos que baixar passa a ser sua;</li>
+      <li>cada acesso, download e envio fica registrado, e as fotos baixadas recebem uma marca de identificação;</li>
+      <li>não vai enviar fotos de jovens sem autorização de imagem, nem fotos de troca de roupa, banho ou situações constrangedoras;</li>
+      <li>se encontrar uma foto que não deveria estar aqui, vai usar o botão Pedir retirada.</li>
+    </ul>
+    ${obrig?'<label class="check"><input type="checkbox" id="tOk"><span>Li e concordo com o termo de uso.</span></label>':''}`;
+  if(!obrig){modal(html,[['Fechar']]);return;}
+  const r=await modal(html,[['Sair'],['Concordo e quero entrar','ouro']],()=>$('#tOk').checked||(toast('Marque a caixa para continuar.'),false));
+  if(r!==1){$('#bSair').click();return;}
+  try{await srv('aceitarTermo',st.token);st.u.aceitou=true;}catch(e){toast(e.message);}
+}
+
+/* ---------- modal genérico ---------- */
+function modal(html,botoes,validar){
+  return new Promise(ok=>{
+    const f=document.createElement('div');f.className='fundo';
+    f.innerHTML=`<div class="modal">${html}<div class="acoes">${botoes.map((b,i)=>`<button class="bt ${b[1]||''}" data-b="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
+    $('#modais').appendChild(f);
+    f.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.b;
+      if(i>0&&validar&&!validar())return;
+      const m=f.querySelector('#mot');window._mot=m?m.value:'';
+      f.remove();ok(i);
+    });
+  });
+}
+
+/* ---------- início ---------- */
+(async function(){
+  const t=loc.get('token',null);
+  if(!t){
+    try{const r=await srv('entrarDireto');if(r&&r.sessao){entrou(r);return;}}catch(e){}
+    mostrarLogin();return;}
+  try{const r=await srv('retomar',t);st.token=t;st.u=r.usuario;iniciarApp();}
+  catch(e){mostrarLogin();}
+})();
+
+})();
+</script>
+</body>
+</html>

@@ -71,3 +71,10 @@ Achou um erro ou melhorou algo? Abra uma *issue* ou um *pull request*. O Paxtu m
 Criado por Ingrid Buchignani de Oliveira (GEPA 27/SP) e colaboradores. Licença [MIT](LICENSE): pode usar, copiar e adaptar, mantendo o crédito.
 
 Projeto independente, sem vínculo oficial com a Escoteiros do Brasil.
+
+## Novidades de dezembro de 2026
+
+- `site-fotos/`: site Fotos do GEPA (álbuns, busca por rosto no aparelho, envio com aprovação, marca no download, seções ligadas às atividades do Paxtu).
+- `guias/`: Guia dos painéis e Cartilha de boas-vindas, em formato de livro.
+- `portal/`: geradores das páginas do Portal GEPA 27/SP no Google Sites.
+- `painel-adulto/src/FotosPaxtu.gs`: lê as atividades de cada seção no Paxtu para marcar os álbuns de fotos.
