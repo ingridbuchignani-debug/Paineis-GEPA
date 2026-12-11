@@ -88,7 +88,6 @@ function instalar() {
 function aoAbrirPlanilha() {
   SpreadsheetApp.getUi().createMenu('Fotos GEPA')
     .addItem('Gerar código de convidado', 'menuConvidado')
-    .addItem('Marcar álbuns antigos pelo Paxtu', 'marcarAlbunsPaxtu')
     .addItem('Encerrar sessões de quem foi desligado', 'limparSessoes')
     .addItem('Atualizar lista de álbuns agora', 'atualizarAgora')
     .addToUi();
@@ -638,6 +637,18 @@ function abaAlbuns_() {
   }
   return sh;
 }
+/** Desfaz a marcação retroativa: apaga da aba Álbuns as linhas com origem "Paxtu (retroativo)". */
+function desfazerMarcasPaxtu() {
+  const sh = sh_('Álbuns');
+  let n = 0;
+  if (sh && sh.getLastRow() > 1) {
+    const v = sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues();
+    for (let i = v.length - 1; i >= 0; i--) if (String(v[i][4]) === 'Paxtu (retroativo)') { sh.deleteRow(i + 2); n++; }
+  }
+  C.remove('marcas');
+  console.log('Marcas retroativas apagadas: ' + n + '. Ficaram ' + Math.max(0, sh.getLastRow() - 1) + ' linhas.');
+}
+
 function marcas_() {
   const c = C.get('marcas');
   if (c) return JSON.parse(c);
