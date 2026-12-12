@@ -192,6 +192,7 @@ function prep(){
 }
 const ABAS_N=[['n_geral','Visão geral'],['n_filhotes','Filhotes'],['n_ficha','Ficha do Filhote'],['n_progressao','Progressão'],['n_presenca','Presença'],['n_atividades','Atividades'],['n_financeiro','Financeiro'],['n_cmdca','Verba CMDCA'],['n_documentos','Documentos'],['n_pergunte','Pergunte'],['n_biblioteca','Biblioteca UEB'],['registros','Registros'],['geral','Resumo da seção']];
 const OCULTAS_PADRAO={Filhotes:['geral']};
+const ABAS_S=[['s_cal','Calendário'],['s_fin','Financeiro'],['s_inv','Inventário'],['s_pat','Patrulhas'],['s_insp','Inspeção']];
 const ABAS=[['geral','Visão geral'],['etapas','Etapas'],['eixos','Eixos e blocos'],['matriz','Matriz'],['ficha','Ficha do jovem'],['registros','Registros'],['verba','Verba CMDCA']];
 const DIA=864e5,dataBR=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
 const situReg=j=>{if(!j.val)return['Sem validade no Paxtu','am'];const dias=Math.floor((j.val-Date.now())/DIA);return dias<0?['Vencido em '+dataBR(j.val),'vm']:dias<=60?['Vence em '+dataBR(j.val),'am']:['Válido até '+dataBR(j.val),'']};
@@ -283,6 +284,7 @@ function geralF(R,js){
 }
 function abasDe(sec,ramo){
  const base=(ramo==='Filhotes'?ABAS_N:ABAS).map(a=>a.slice());const cfg=(D.abas||{})[sec]||{};
+ if(cfg.fonte)ABAS_S.forEach(a=>base.push(a.slice()));
  (cfg.proprias||[]).forEach(p=>base.push(['p_'+p.id,p.nome,p.url]));
  const ord=cfg.ordem||[];base.sort((a,b)=>{const ia=ord.indexOf(a[0]),ib=ord.indexOf(b[0]);return (ia<0?999:ia)-(ib<0?999:ib)});
  const oc=cfg.ocultas||OCULTAS_PADRAO[ramo]||[];
@@ -297,6 +299,82 @@ function embedUrl(u){
 function propria(a){
  return '<div class="linha" style="margin-bottom:10px"><a class="tag ok" style="text-decoration:none;padding:8px 12px" href="'+esc(a[2])+'" target="_blank" rel="noopener">Abrir em nova aba (para editar)</a><span class="muted">Aba criada pela chefia da seção.</span></div><iframe src="'+esc(embedUrl(a[2]))+'" title="'+esc(a[1])+'" style="width:100%;height:calc(100vh - 250px);min-height:520px;border:0;border-radius:12px;background:#fff"></iframe>';
 }
+const PL={};
+function planilha(id,js){
+ const t=document.getElementById('tela'),p=PL[sec];
+ if(!p){t.innerHTML='<div class="card">Lendo a planilha da seção...</div>';const s0=sec;google.script.run.withSuccessHandler(r=>{PL[s0]=r;if(sec===s0)render()}).withFailureHandler(e=>{t.innerHTML='<div class="card">Não foi possível ler a planilha: '+esc(e&&e.message||e)+'</div>'}).planilhaSecao(s0);return}
+ if(p.erro){t.innerHTML='<div class="card">'+esc(p.erro)+'</div>';return}
+ const rod='<p class="muted">Lido da planilha <a href="'+esc(p.url)+'" target="_blank" rel="noopener">'+esc(p.nome)+'</a> em '+esc(p.lido)+'. Para alterar, edite a planilha.</p>';
+ t.innerHTML=({s_cal:plCal,s_fin:plFin,s_inv:plInv,s_pat:plPat,s_insp:plInsp}[id])(p,js)+rod;
+}
+const vazio=x=>'<div class="card">'+x+'</div>';
+function plCal(p){
+ const c=p.calendario;if(!c||!c.itens.length)return vazio('Não achei a aba de calendário na planilha.');
+ const hoje=new Date();hoje.setHours(0,0,0,0);const prox=c.itens.filter(x=>x.d>=hoje.getTime()).slice(0,6);
+ const dia=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()+' ('+['Domingo','2ª Feira','3ª Feira','4ª Feira','5ª Feira','6ª Feira','Sábado'][d.getDay()]+')'};
+ let h='<div class="card"><h2>Próximas atividades</h2>'+(prox.length?'<table><tbody>'+prox.map(x=>'<tr><td style="white-space:nowrap">'+dia(x.d)+'</td><td><b>'+esc(x.at)+'</b>'+(x.local?'<br><span class="muted">'+esc(x.local)+'</span>':'')+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Nada mais no calendário de '+c.ano+'.</p>')+'</div>';
+ const pm={};c.itens.forEach(x=>{const m=new Date(x.d).getMonth();(pm[m]=pm[m]||[]).push(x)});
+ h+='<div class="card"><h2>Calendário '+c.ano+'</h2>'+Object.keys(pm).map(m=>'<h3 style="margin:14px 0 6px">'+MESES[m][0].toUpperCase()+MESES[m].slice(1)+'</h3><table><thead><tr><th>Dia</th><th>Atividade</th><th>Local</th><th>Ramo</th><th>Custo</th></tr></thead><tbody>'+pm[m].map(x=>'<tr'+(x.d<hoje.getTime()?' style="opacity:.55"':'')+'><td style="white-space:nowrap">'+dia(x.d)+'</td><td>'+esc(x.at)+'</td><td>'+esc(x.local||'-')+'</td><td>'+esc(x.ramo||'-')+'</td><td>'+esc(x.custo||'-')+'</td></tr>').join('')+'</tbody></table>').join('')+'</div>';
+ return h;
+}
+function plFin(p){
+ const f=p.financeiro;if(!f)return vazio('Não achei a aba Financeiro na planilha.');
+ const tot=f.mov.reduce((a,x)=>a+x.tropa,0),ent=f.mov.filter(x=>x.tropa>0).reduce((a,x)=>a+x.tropa,0),sai=f.mov.filter(x=>x.tropa<0).reduce((a,x)=>a+x.tropa,0);
+ const pt=f.patrulhas.map((n,i)=>[n,f.mov.reduce((a,x)=>a+(x.pat[i]||0),0)]);
+ const sp=pt.reduce((a,x)=>a+x[1],0);
+ let h=formLanc(f)+cards([[reais(tot),'Caixa da seção'],[reais(sp),'Caixas das patrulhas'],[reais(tot+sp),'Total geral (seção + patrulhas)'],[f.mov.length,'Movimentações']]);
+ h+='<div class="card"><h2>Caixa de cada patrulha</h2>'+cards(pt.map(x=>[reais(x[1]),x[0]]))+'<p class="muted">Caixas separados do caixa da seção. Entradas da seção: '+reais(ent)+' · saídas da seção: '+reais(-sai)+'.</p></div>';
+ h+='<div class="card"><h2>Últimas movimentações</h2><table><thead><tr><th>Ação</th><th>Data</th><th>Caixa</th><th>Valor</th><th>Forma</th></tr></thead><tbody>'+f.mov.slice(-15).reverse().map(x=>{const lin=[];if(x.tropa)lin.push(['Seção',x.tropa]);x.pat.forEach((v,i)=>{if(v)lin.push([f.patrulhas[i],v])});if(!lin.length)lin.push(['-',0]);return lin.map(c=>'<tr><td>'+esc(x.ac)+(x.obs?'<br><span class="muted">'+esc(x.obs)+'</span>':'')+'</td><td>'+esc(x.dt)+'</td><td>'+esc(c[0])+'</td><td style="font-weight:700;color:'+(c[1]<0?'var(--verm)':'var(--c1)')+'">'+reais(c[1])+'</td><td>'+esc(x.forma||'-')+'</td></tr>').join('')}).join('')+'</tbody></table></div>';
+ if(f.outras.length){const s2=f.outras.reduce((a,x)=>a+x.valor,0);h+='<div class="card"><h2>Verbas em outra conta</h2><p class="muted">Não entram no caixa da tropa (CMDCA e verbas de material). Saldo: <b>'+reais(s2)+'</b></p><table><thead><tr><th>Ação</th><th>Data</th><th>Valor</th></tr></thead><tbody>'+f.outras.slice(-12).reverse().map(x=>'<tr><td>'+esc(x.ac)+'</td><td>'+esc(x.dt)+'</td><td style="font-weight:700;color:'+(x.valor<0?'var(--verm)':'var(--c1)')+'">'+reais(x.valor)+'</td></tr>').join('')+'</tbody></table></div>'}
+ return h;
+}
+function formLanc(f){
+ const hj=new Date(),iso=hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0')+'-'+String(hj.getDate()).padStart(2,'0');
+ return '<details class="card" id="lancBox"><summary><b>Novo lançamento</b> <span class="muted">· grava na planilha da seção</span></summary><div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">'+
+ '<label>Descrição<input id="lDesc" maxlength="120" style="width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit"></label>'+
+ '<label>Data<input id="lData" type="date" value="'+iso+'" style="width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit"></label>'+
+ '<label>Valor (R$)<input id="lValor" inputmode="decimal" placeholder="0,00" style="width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit"></label>'+
+ '<label>Tipo<select id="lTipo" style="width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit"><option value="saida">Saída</option><option value="entrada">Entrada</option></select></label>'+
+ '<label>Caixa<select id="lCaixa" style="width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit"><option>Seção</option>'+f.patrulhas.map(n=>'<option>'+esc(n)+'</option>').join('')+(f.titulo2?'<option value="Outra conta">Verbas de outra conta (CMDCA e material)</option>':'')+'</select></label>'+
+ '<label>Forma de pagamento<select id="lForma" style="width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit"><option></option><option>PIX</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option></select></label>'+
+ '<label>Observação<input id="lObs" maxlength="200" style="width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit"></label>'+
+ '</div><button data-lanc-cx="1" style="margin-top:10px;border:0;background:var(--rc,var(--verde));color:#fff;border-radius:8px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer">Gravar lançamento</button> <span id="lMsg" class="muted"></span></details>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.lancCx)return;
+ const g=id=>document.getElementById(id).value,l={desc:g('lDesc').trim(),data:g('lData'),valor:g('lValor').trim(),tipo:g('lTipo'),caixa:g('lCaixa'),forma:g('lForma'),obs:g('lObs').trim()};
+ const msg=document.getElementById('lMsg');if(!l.desc||!l.valor){msg.textContent='Preencha descrição e valor.';return}
+ b.disabled=true;msg.textContent='Gravando...';const s0=sec;
+ google.script.run.withSuccessHandler(()=>{delete PL[s0];toast('Lançamento gravado na planilha.');render()}).withFailureHandler(er=>{b.disabled=false;msg.textContent='Não gravou: '+(er&&er.message||er)}).lancarCaixaSecao(s0,l);
+});
+function plInv(p){
+ const B=p.inventario;if(!B||!B.length)return vazio('Não achei a aba Inventário na planilha.');
+ const num=x=>{const n=parseFloat(String(x).replace(/R\$|\s/g,'').replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n};
+ let falt=[],custo=0;
+ const corpo=B.map(b=>{const iQ=b.cols.indexOf('Qtd'),iT=b.cols.indexOf('Total'),iC=b.cols.findIndex(c=>/custo total/i.test(c));
+  b.itens.forEach(r=>{if(iC>=0)custo+=num(r[iC]);if(iT>=0&&num(r[iQ])>num(r[iT]))falt.push([b.cat,r[0],num(r[iQ])-num(r[iT])])});
+  const mostra=b.cols.map((c,i)=>i).filter(i=>!/custo un/i.test(b.cols[i]));
+  return '<details class="card"><summary><b>'+esc(b.cat)+'</b> <span class="muted">· '+b.itens.length+' itens</span></summary><table><thead><tr>'+mostra.map(i=>'<th>'+esc(i?b.cols[i]:'Item')+'</th>').join('')+'</tr></thead><tbody>'+b.itens.map(r=>{const f=iT>=0&&num(r[iQ])>num(r[iT]);return '<tr'+(f?' style="background:#fff4e5"':'')+'>'+mostra.map(i=>'<td>'+esc(r[i]||'-')+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></details>'}).join('');
+ return cards([[B.reduce((a,b)=>a+b.itens.length,0),'Itens no inventário'],[falt.length,'Itens com unidades sem responsável'],[reais(custo),'Custo total registrado']])+
+ '<div class="card"><h2>Unidades sem responsável</h2><p class="muted">Quantidade da planilha menos o que está com as patrulhas e a chefia (coluna Total).</p>'+(falt.length?tags(falt.map(x=>x[1]+' · '+x[2]+' sem responsável'),'am'):'<span class="muted">Todas as unidades têm responsável.</span>')+'</div>'+corpo;
+}
+function plPat(p,js){
+ const P=p.patrulhas;if(!P||!P.length)return vazio('Não achei a aba Cargos e Elementos na planilha.');
+ const n2=s=>{const w=String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().split(/\s+/).filter(x=>x.length>2&&['dos','das','de','da','do'].indexOf(x)<0);return w.length?w[0]+' '+w[w.length-1]:''};
+ const plan=new Set();P.forEach(x=>x.membros.forEach(m=>plan.add(n2(m.nome))));
+ const pax=new Set(js.map(j=>n2(j.nome)));
+ const semPat=js.filter(j=>!plan.has(n2(j.nome))).map(j=>j.nome);
+ const foraPax=[];P.forEach(x=>x.membros.forEach(m=>{if(!pax.has(n2(m.nome))&&!/^todos$/i.test(m.nome))foraPax.push(m.nome)}));
+ return '<div class="card"><h2>Conferência com o Paxtu</h2><p><b>Na tropa no Paxtu, sem patrulha na planilha</b><br>'+(tags(semPat,'am')||'<span class="muted">Ninguém</span>')+'</p><p><b>Na planilha, não encontrado na tropa no Paxtu</b><br>'+(tags(foraPax,'vm')||'<span class="muted">Ninguém</span>')+'</p><p class="muted">Conferência pelo primeiro e último nome.</p></div>'+
+ P.filter(x=>!/^todos$/i.test(x.nome)).map(x=>'<div class="card"><h2>Patrulha '+esc(x.nome)+' <span class="muted" style="font-weight:600">· '+x.membros.length+' integrantes</span></h2><table><thead><tr><th>Cargo</th><th>Integrante</th><th>Encargo na sede</th><th>Encargo no campo</th></tr></thead><tbody>'+x.membros.map(m=>'<tr><td>'+esc(m.cargo)+'</td><td>'+esc(m.nome)+'</td><td>'+esc(m.sede||'-')+'</td><td>'+esc(m.campo||'-')+'</td></tr>').join('')+'</tbody></table></div>').join('');
+}
+function plInsp(p){
+ const F=p.inspecao;if(!F||!F.length)return vazio('Não achei a aba Inspeção de Patrulha na planilha.');
+ const tot={};F.forEach(f=>f.itens.forEach(it=>{tot[it.item]=(tot[it.item]||0)+it.mk.reduce((a,b)=>a+b,0)}));
+ const top=Object.keys(tot).filter(k=>tot[k]).sort((a,b)=>tot[b]-tot[a]).slice(0,10);
+ const marc=F.reduce((a,f)=>a+f.marcas,0);
+ if(!marc)return '<div class="card"><h2>Inspeção de Patrulha</h2><p class="muted">As '+F.length+' fichas de inspeção da planilha estão em branco. Quando a chefia marcar as divergências, o resultado aparece aqui: pontos por ficha e os itens que mais faltam.</p></div>';
+ return '<div class="card"><h2>Itens que mais faltam</h2>'+tags(top.map(k=>k+' · '+tot[k]),'am')+'</div>'+F.map((f,i)=>{const n=f.pos.length;return '<div class="card"><h2>Ficha '+(i+1)+'</h2>'+cards([[f.marcas,'Divergências'],[Math.max(0,10*n-f.marcas),'Pontos (10 por escoteiro, menos 1 por divergência)']])+'</div>'}).join('');
+}
 let ninhSec='';
 function postaTodos(w,msg,d){try{w.postMessage(msg,'*')}catch(e){}if(d<4){try{for(let i=0;i<w.frames.length;i++)postaTodos(w.frames[i],msg,d+1)}catch(e){}}}
 function ninhAba(id){
@@ -308,13 +386,14 @@ function ninhAba(id){
 }
 function abreCfg(){
  const ramo=(D.jovens.find(j=>j.sec===sec)||{}).ramo,A=abasDe(sec,ramo);
- window.__cfg={lista:A.todas.map(a=>({id:a[0],nome:a[1],url:a[2]||'',vis:A.ocultas.indexOf(a[0])<0}))};
+ window.__cfg={fonte:((D.abas||{})[sec]||{}).fonte||'',lista:A.todas.map(a=>({id:a[0],nome:a[1],url:a[2]||'',vis:A.ocultas.indexOf(a[0])<0}))};
  desenhaCfg();document.getElementById('cfgFundo').style.display='block';
 }
 function desenhaCfg(){
- const L=window.__cfg.lista;
+ const fe0=document.getElementById('cfgFonte');if(fe0)window.__cfg.fonte=fe0.value.trim();const L=window.__cfg.lista;
  document.getElementById('cfgCaixa').innerHTML='<h2>Abas da seção '+esc(sec)+'</h2><p class="muted">Marque as abas que aparecem e mude a ordem. Vale para toda a chefia desta seção.</p>'+
  L.map((a,i)=>'<div class="cfgl"><input type="checkbox" data-cv="'+i+'"'+(a.vis?' checked':'')+' aria-label="Mostrar '+esc(a.nome)+'"><span>'+esc(a.nome)+(a.url?' <small class="muted">(aba própria)</small>':'')+'</span><button data-cu="'+i+'" aria-label="Subir">&#9650;</button><button data-cd="'+i+'" aria-label="Descer">&#9660;</button>'+(a.url?'<button data-cx="'+i+'">Excluir</button>':'')+'</div>').join('')+
+ '<h3 style="margin-top:16px">Planilha da seção</h3><p class="muted">Link da planilha que a chefia usa (calendário, financeiro, inventário, patrulhas, inspeção). O painel lê e mostra como informação.</p><input type="url" id="cfgFonte" value="'+esc(window.__cfg.fonte||'')+'" placeholder="Link da planilha do Google">'+
  '<h3 style="margin-top:16px">Nova aba própria</h3><input type="text" id="cfgNome" maxlength="40" placeholder="Nome da aba (ex.: Super Planilha)"><input type="url" id="cfgUrl" placeholder="Link da planilha, documento, pasta ou página do Google"><button data-cadd="1" class="on" style="margin-top:4px">Adicionar aba</button>'+
  '<div class="linha" style="margin-top:16px;justify-content:flex-end"><button data-cfec="1">Cancelar</button><button data-csal="1" class="on">Salvar</button></div><p id="cfgMsg" class="muted"></p>';
 }
@@ -326,9 +405,9 @@ document.addEventListener('click',e=>{
  else if(b.dataset.cadd){const n=document.getElementById('cfgNome').value.trim(),u=document.getElementById('cfgUrl').value.trim();if(!n||!/^https:\/\/(docs|drive|sites|calendar|script)\.google\.com\//.test(u)){document.getElementById('cfgMsg').textContent='Informe o nome e um link do Google (planilha, documento, pasta ou página).';return}L.push({id:'p_c'+Date.now(),nome:n,url:u,vis:true});desenhaCfg()}
  else if(b.dataset.cfec){document.getElementById('cfgFundo').style.display='none';window.__cfg=null}
  else if(b.dataset.csal){
-  const cfg={ordem:L.map(a=>a.id),ocultas:L.filter(a=>!a.vis).map(a=>a.id),proprias:L.filter(a=>a.url).map(a=>({id:a.id.replace(/^p_/,''),nome:a.nome,url:a.url}))};
+  const fe=document.getElementById('cfgFonte');window.__cfg.fonte=fe?fe.value.trim():window.__cfg.fonte;const cfg={fonte:window.__cfg.fonte,ordem:L.map(a=>a.id),ocultas:L.filter(a=>!a.vis).map(a=>a.id),proprias:L.filter(a=>a.url).map(a=>({id:a.id.replace(/^p_/,''),nome:a.nome,url:a.url}))};
   cfg.ordem=cfg.ordem.map(x=>x);document.getElementById('cfgMsg').textContent='Salvando...';
-  google.script.run.withSuccessHandler(r=>{const ids=r.proprias.map(p=>p.id);D.abas=D.abas||{};D.abas[sec]=r;document.getElementById('cfgFundo').style.display='none';window.__cfg=null;render();toast('Abas salvas.')}).withFailureHandler(er=>{document.getElementById('cfgMsg').textContent='Não foi possível salvar: '+(er&&er.message||er)}).salvarAbasSecao(sec,cfg);
+  google.script.run.withSuccessHandler(r=>{const ids=r.proprias.map(p=>p.id);D.abas=D.abas||{};D.abas[sec]=r;delete PL[sec];document.getElementById('cfgFundo').style.display='none';window.__cfg=null;render();toast('Abas salvas.')}).withFailureHandler(er=>{document.getElementById('cfgMsg').textContent='Não foi possível salvar: '+(er&&er.message||er)}).salvarAbasSecao(sec,cfg);
  }
 },true);
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.cv!=null&&window.__cfg){window.__cfg.lista[+e.target.dataset.cv].vis=e.target.checked}});
@@ -343,7 +422,7 @@ function render(){
  const ramo=js[0].ramo,R=D.ramos[ramo],c=CORES[ramo],st=document.documentElement.style;
  {const lg=document.getElementById('logoRamo');if(LOGOS[ramo]){lg.src=LOGOS[ramo];lg.alt='Símbolo do Ramo '+ramo;lg.style.display=''}else lg.style.display='none'}
  document.getElementById('subt').innerHTML='<span class="tag" style="border:1px solid rgba(255,255,255,.7);background:'+({'Lobinho':'var(--lobinho)','Escoteiro':'var(--escoteiro)','Sênior':'var(--senior)','Pioneiro':'var(--pioneiro)','Filhotes':'#E74E0F'}[ramo])+';color:#fff">'+esc(ramo)+'</span> '+esc(sec)+' · Grupo Escoteiro Padre Anchieta 27/SP';
- if(isN)return;const ap=LA.find(x=>x[0]===aba);if(aba.slice(0,2)==='p_'){document.getElementById('tela').innerHTML=propria(ap);return}
+ if(isN)return;const ap=LA.find(x=>x[0]===aba);if(aba.slice(0,2)==='p_'){document.getElementById('tela').innerHTML=propria(ap);return}if(aba.slice(0,2)==='s_'){planilha(aba,js);return}
  document.getElementById('tela').innerHTML=(fil?{geral:geralF,registros}:{geral,etapas,eixos,matriz,ficha,registros,verba})[aba](R,js);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.cfg){abreCfg();return}if(b&&b.dataset.a){aba=b.dataset.a;render()}if(b&&b.dataset.lanc)lancar(b)});

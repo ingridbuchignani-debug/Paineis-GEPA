@@ -218,7 +218,9 @@ function salvarAbasSecao(sec, cfg) {
     if (!/^https:\/\/(docs|drive|sites|calendar|script)\.google\.com\//.test(url)) throw new Error('Use um link de planilha, documento, pasta, agenda ou página do Google.');
     return { id: id(x.id) || ('c' + Date.now()), nome: String(x.nome || 'Aba').replace(/[<>]/g, '').slice(0, 40), url: url.slice(0, 500) };
   });
-  var limpo = { ordem: lista(cfg.ordem), ocultas: lista(cfg.ocultas), proprias: proprias };
+  var fonte = String(cfg.fonte || '').trim();
+  if (fonte && !/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(fonte)) throw new Error('A planilha da seção precisa ser um link de planilha do Google.');
+  var limpo = { ordem: lista(cfg.ordem), ocultas: lista(cfg.ocultas), proprias: proprias, fonte: fonte.slice(0, 300) };
   var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(SEC_ABA_CFG);
   if (!sh) { sh = ss.insertSheet(SEC_ABA_CFG); sh.appendRow(['Seção', 'Configuração', 'Atualizado em', 'Por']); sh.hideSheet(); }
   var v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [], linha = [sec, JSON.stringify(limpo), new Date(), Session.getActiveUser().getEmail()];
@@ -329,3 +331,147 @@ function agendarSecoes() {
   ScriptApp.newTrigger('coletarSecoesDiario').timeBased().everyDays(1).atHour(3).create();
 }
 function coletarSecoesDiario() { PropertiesService.getScriptProperties().deleteProperty('SEC_FILA'); coletarSecoes(); }
+
+
+/* Planilha da seção (ex.: Super Planilha da tropa): o painel lê e transforma em informação.
+   Abas reconhecidas pelo nome: Calendário AAAA, Financeiro, Inventário, Cargos e Elementos, Inspeção de Patrulha */
+function planilhaSecao(sec) {
+  if (!acessoOk_()) throw new Error('Acesso não autorizado');
+  var perm = secPermitidas_(); if (perm && perm.indexOf(sec) < 0) throw new Error('Você não tem acesso a esta seção.');
+  var cfg = secAbasLer_()[sec] || {}, m = String(cfg.fonte || '').match(/\/d\/([\w-]+)/);
+  if (!m) return { erro: 'Esta seção não tem planilha configurada.' };
+  var cache = CacheService.getScriptCache(), ck = 'secpl_' + m[1], c = cache.get(ck);
+  if (c) { try { return JSON.parse(c); } catch (e) {} }
+  var ss; try { ss = SpreadsheetApp.openById(m[1]); } catch (e) { return { erro: 'Não consegui abrir a planilha da seção. Ela precisa estar compartilhada com a dona do painel.' }; }
+  var abas = ss.getSheets(), acha = function (re) { return abas.filter(function (sh) { return re.test(secNorm_(sh.getName())); }); };
+  var cal = acha(/^calendario/).sort(function (a, b) { return (b.getName().match(/\d{4}/) || [0])[0] - (a.getName().match(/\d{4}/) || [0])[0]; })[0];
+  var val = function (sh) { return sh ? sh.getDataRange().getDisplayValues() : null; };
+  var out = { nome: ss.getName(), url: ss.getUrl(), lido: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'),
+    calendario: cal ? secPlCal_(val(cal), +((cal.getName().match(/\d{4}/) || [new Date().getFullYear()])[0])) : null,
+    financeiro: secPlFin_(val(acha(/^financeiro/)[0])), inventario: secPlInv_(val(acha(/^inventario/)[0])),
+    patrulhas: secPlPat_(val(acha(/^cargos/)[0])), inspecao: secPlInsp_(val(acha(/^inspecao/)[0])) };
+  var j = JSON.stringify(out); if (j.length < 95000) cache.put(ck, j, 600);
+  return out;
+}
+var SEC_MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function secPlCal_(v, ano) {
+  if (!v) return null; var mes = -1, l = [];
+  v.slice(1).forEach(function (r) {
+    var mi = SEC_MESES.indexOf(secNorm_(r[0])); if (mi >= 0) mes = mi;
+    var dia = parseInt(r[1], 10), at = String(r[2] || '').trim();
+    if (!at || mes < 0 || !dia) return;
+    l.push({ d: new Date(ano, mes, dia, 12).getTime(), at: at, local: String(r[3] || '').trim(), ramo: String(r[4] || '').trim(), custo: String(r[5] || '').trim() });
+  });
+  return { ano: ano, itens: l };
+}
+function secPlFin_(v) {
+  if (!v) return null; var h = v[0] || [], iAc = h.indexOf('Ação'), pats = [];
+  if (iAc < 0) return null;
+  for (var c = iAc + 3; c < h.length && h[c] && !/forma|obs/i.test(h[c]); c++) pats.push([c, h[c]]);
+  var iFo = h.indexOf('Forma de Pagamento'), iOb = h.indexOf('Obs'), iAc2 = h.indexOf('Ação', iAc + 1), mov = [], out2 = [];
+  v.slice(1).forEach(function (r) {
+    var ac = String(r[iAc] || '').trim(); if (ac && !/^(total|saldo|subtotal)\b/i.test(ac)) {
+      var pv = pats.map(function (p) { return secReais_(r[p[0]]); });
+      mov.push({ ac: ac, dt: r[iAc + 1] || '', tropa: secReais_(r[iAc + 2]), pat: pv, forma: iFo >= 0 ? r[iFo] : '', obs: iOb >= 0 ? r[iOb] : '' });
+    }
+    if (iAc2 > 0) { var a2 = String(r[iAc2] || '').trim(); if (a2 && !/^(total|saldo|subtotal)\b/i.test(a2)) out2.push({ ac: a2, dt: r[iAc2 + 1] || '', valor: secReais_(r[iAc2 + 2]), obs: r[iAc2 + 3] || '' }); }
+  });
+  return { patrulhas: pats.map(function (p) { return p[1]; }), mov: mov, outras: out2, titulo2: iAc2 > 0 ? (h[iAc2 + 2] || 'Outras verbas') : '' };
+}
+function secPlInv_(v) {
+  if (!v) return null; var blocos = [];
+  for (var r = 0; r < v.length; r++) for (var c = 1; c < v[r].length; c++) {
+    if (String(v[r][c]).trim().toLowerCase() !== 'qtd' || !String(v[r][c - 1]).trim()) continue;
+    var hd = []; for (var k = c - 1; k < v[r].length && String(v[r][k]).trim(); k++) hd.push(String(v[r][k]).trim());
+    var itens = [];
+    for (var i = r + 1; i < v.length; i++) {
+      var nome = String(v[i][c - 1] || '').trim(); if (!nome || String(v[i][c]).trim().toLowerCase() === 'qtd') break;
+      itens.push(hd.map(function (x, j) { return String(v[i][c - 1 + j] || '').trim(); }));
+    }
+    if (itens.length) blocos.push({ cat: hd[0], cols: hd, itens: itens });
+  }
+  return blocos;
+}
+function secPlPat_(v) {
+  if (!v) return null; var pats = [];
+  for (var r = 1; r < v.length; r++) for (var c = 1; c < v[r].length; c++) {
+    if (String(v[r][c]).trim() !== 'Integrante') continue;
+    var nome = String((v[r - 1] || [])[c - 1] || '').trim() || 'Patrulha'; var mem = [];
+    for (var i = r + 1; i < v.length; i++) {
+      var el = String(v[i][c - 1] || '').trim(), nm = String(v[i][c] || '').trim();
+      if (!el && !nm) break; if (!nm) continue;
+      mem.push({ cargo: el, nome: nm, sede: String(v[i][c + 2] || '').trim(), campo: String(v[i][c + 3] || '').trim() });
+    }
+    pats.push({ nome: nome, membros: mem });
+  }
+  return pats;
+}
+function secPlInsp_(v) {
+  if (!v) return null; var fichas = [];
+  for (var r = 0; r < v.length; r++) for (var c = 0; c < v[r].length; c++) {
+    if (String(v[r][c]).trim() !== 'Grupo de Itens') continue;
+    var pos = []; for (var k = c + 2; k < v[r].length && String(v[r][k]).trim(); k++) pos.push(String(v[r][k]).trim());
+    var grupo = '', itens = [], marcas = 0;
+    for (var i = r + 1; i < v.length; i++) {
+      var it = String(v[i][c + 1] || '').trim(); if (!it || /^total/i.test(it)) break;
+      if (String(v[i][c]).trim()) grupo = String(v[i][c]).replace(/\s+/g, ' ').trim();
+      var mk = pos.map(function (p, j) { return String(v[i][c + 2 + j] || '').trim() ? 1 : 0; });
+      marcas += mk.reduce(function (a, b) { return a + b; }, 0);
+      itens.push({ grupo: grupo, item: it.split('\n')[0], mk: mk });
+    }
+    fichas.push({ pos: pos, itens: itens, marcas: marcas });
+  }
+  return fichas;
+}
+
+
+/* Lançamento no caixa da seção ou de uma patrulha, gravado na aba Financeiro da planilha da seção */
+function lancarCaixaSecao(sec, l) {
+  if (!acessoOk_()) throw new Error('Acesso não autorizado');
+  var perm = secPermitidas_(); if (!sec || (perm && perm.indexOf(sec) < 0)) throw new Error('Você não tem acesso a esta seção.');
+  var cfg = secAbasLer_()[sec] || {}, m = String(cfg.fonte || '').match(/\/d\/([\w-]+)/);
+  if (!m) throw new Error('Esta seção não tem planilha configurada.');
+  l = l || {};
+  var desc = String(l.desc || '').replace(/[<>]/g, '').trim().slice(0, 120); if (!desc) throw new Error('Informe a descrição.');
+  var valor = Math.round(Math.abs(secReais_(String(l.valor || '').replace('.', ','))) * 100) / 100; if (!valor) throw new Error('Informe o valor.');
+  if (l.tipo === 'saida') valor = -valor;
+  var dm = String(l.data || '').match(/^(\d{4})-(\d{2})-(\d{2})$/), data = dm ? new Date(+dm[1], +dm[2] - 1, +dm[3], 12) : new Date();
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.openById(m[1]), sh = ss.getSheets().filter(function (x) { return /^financeiro/.test(secNorm_(x.getName())); })[0];
+    if (!sh) throw new Error('Não achei a aba Financeiro na planilha.');
+    var v = sh.getDataRange().getDisplayValues(), h = v[0], iAc = h.indexOf('Ação'); if (iAc < 1) throw new Error('A aba Financeiro mudou de formato.');
+    var caixa = String(l.caixa || 'Seção'), iFo = h.indexOf('Forma de Pagamento'), iOb = h.indexOf('Obs'), iAc2 = h.indexOf('Ação', iAc + 1);
+    var ehOutra = caixa === 'Outra conta', base = ehOutra ? iAc2 : iAc, col = -1;
+    if (ehOutra) { if (iAc2 < 0) throw new Error('Não achei a tabela de verbas de outra conta.'); col = iAc2 + 2; }
+    else if (caixa === 'Seção') col = iAc + 2;
+    else for (var c = iAc + 3; c < (iAc2 > 0 ? iAc2 : h.length); c++) if (h[c] === caixa) { col = c; break; }
+    if (col < 0) throw new Error('Caixa não encontrado na planilha.');
+    var fim = ehOutra ? iAc2 + 4 : Math.max(iFo, iOb, col) + 1, ini = ehOutra ? iAc2 : iAc - 1;
+    var tot = -1, ult = 0, num = 0;
+    for (var r = 1; r < v.length; r++) {
+      var ac = String(v[r][base] || '').trim();
+      if (/^(total|saldo)\b/i.test(ac)) { tot = r; break; }
+      if (ac) { ult = r; if (!ehOutra) { var n = parseInt(v[r][iAc - 1], 10); if (n > num) num = n; } }
+    }
+    var linha;
+    if (tot > 0 && tot > ult + 1) linha = ult + 2;
+    else if (tot > 0) { sh.getRange(tot + 1, ini + 1, 1, fim - ini).insertCells(SpreadsheetApp.Dimension.ROWS); linha = tot + 1; }
+    else linha = ult + 2;
+    if (!ehOutra) sh.getRange(linha, iAc).setValue(num + 1);
+    sh.getRange(linha, base + 1).setValue(desc);
+    sh.getRange(linha, base + 2).setValue(data);
+    sh.getRange(linha, col + 1).setValue(valor);
+    if (ehOutra) { if (l.obs) sh.getRange(linha, iAc2 + 4).setValue(String(l.obs).replace(/[<>]/g, '').slice(0, 200)); }
+    else {
+      if (iFo >= 0 && l.forma) sh.getRange(linha, iFo + 1).setValue(String(l.forma).slice(0, 40));
+      if (iOb >= 0 && l.obs) sh.getRange(linha, iOb + 1).setValue(String(l.obs).replace(/[<>]/g, '').slice(0, 200));
+    }
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  var lg = SpreadsheetApp.getActive().getSheetByName('Seções · Lançamentos') || SpreadsheetApp.getActive().insertSheet('Seções · Lançamentos');
+  if (lg.getLastRow() === 0) lg.appendRow(['Quando', 'Quem', 'Seção', 'Jovem', 'Bloco', 'Marcou', 'Desmarcou', 'Resultado']);
+  lg.appendRow([new Date(), Session.getActiveUser().getEmail(), sec, 'Caixa: ' + caixa, desc, valor, '', 'Gravado na planilha da seção']);
+  CacheService.getScriptCache().remove('secpl_' + m[1]);
+  return { ok: true };
+}
