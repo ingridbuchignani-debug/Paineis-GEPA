@@ -187,7 +187,61 @@ function dadosSecoes() {
   var ramos = {}; jovens.forEach(function (j) { ramos[j.ramo] = 1; });
   var itens = ler('itens').filter(function (r) { return ramos[r[0]]; }).map(function (r) { return [r[0], +r[1], r[2], String(r[3]), r[4], r[5], +r[6]]; });
   var fim = +PropertiesService.getScriptProperties().getProperty('SEC_FIM') || 0;
-  return { jovens: jovens, blocos: blocos, itens: itens, ramos: SEC_RAMOS, eixos: SEC_EIXO, atualizado: fim ? Utilities.formatDate(new Date(fim), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : '' };
+  var val = secValidades_(); jovens.forEach(function (j) { j.val = val[secNorm_(j.nome)] || null; });
+  var chaves = [], secMap = {}; jovens.forEach(function (j) { var k = secChave_(j.sec); secMap[j.sec] = k; if (k && chaves.indexOf(k) < 0) chaves.push(k); });
+  return { jovens: jovens, blocos: blocos, itens: itens, ramos: SEC_RAMOS, eixos: SEC_EIXO, atualizado: fim ? Utilities.formatDate(new Date(fim), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : '',
+    chaves: secMap, verba: secVerba_(chaves), caixa: secCaixa_(chaves) };
+}
+
+/* ===== Registro, Verba CMDCA e caixa da seção ===== */
+var SEC_PLAN_CMDCA = '1C6gh2KIzY7n1qwn92Cj6LJtjSQpYyyi4j0GtWXoeaaY'; // Orçamento CMDCA (abas Ramos AAAA)
+var SEC_PLAN_CAIXA = '1MAg0OzqsnNhuViaI1s7oI7ZBbcdPx562t-_0lVaBU0U'; // Orçamento dos Ramos (caixa de cada seção)
+var SEC_CHAVES = ['taquara', 'princesa', 'ibitipoca', 'ybyt', 'kaiow', 'peabiru', 'fidelis'];
+function secChave_(nome) { var n = secNorm_(nome); for (var i = 0; i < SEC_CHAVES.length; i++) if (n.indexOf(SEC_CHAVES[i]) >= 0) return SEC_CHAVES[i]; return /alcateia/.test(n) ? 'alcateias' : ''; }
+function secReais_(v) { if (typeof v === 'number') return v; var t = String(v || '').replace(/R\$|\s/g, ''); if (!t) return 0; var neg = /^-/.test(t) || /^\(/.test(t); t = t.replace(/[-()]/g, '').replace(/\./g, '').replace(',', '.'); var n = parseFloat(t) || 0; return neg ? -n : n; }
+
+function secValidades_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('Jovens'), o = {}; if (!sh || sh.getLastRow() < 4) return o;
+  var v = sh.getRange(3, 1, sh.getLastRow() - 2, Math.max(13, sh.getLastColumn())).getValues(), cab = v.shift().map(String), iv = cab.indexOf('Validade do registro'); if (iv < 0) iv = 12;
+  v.forEach(function (r) { var d = r[iv]; if (r[1] && d instanceof Date) o[secNorm_(r[1])] = d.getTime(); });
+  return o;
+}
+
+function secVerba_(chaves) {
+  var out = {};
+  try {
+    var ss = SpreadsheetApp.openById(SEC_PLAN_CMDCA);
+    ss.getSheets().forEach(function (sh) {
+      var m = sh.getName().match(/^Ramos\s+(\d{4})$/); if (!m) return;
+      var v = sh.getDataRange().getDisplayValues(), hi = -1;
+      for (var i = 0; i < Math.min(8, v.length); i++) if (/m[eê]s/i.test(v[i][0])) { hi = i; break; }
+      if (hi < 0) return;
+      var cols = v[hi].map(secChave_);
+      v.slice(hi + 1).forEach(function (r) {
+        var p = String(r[0]).split('/'); if (p.length < 2) return;
+        var mes = p[0].trim(), cat = p[1].trim();
+        cols.forEach(function (k, c) {
+          if (!k || chaves.indexOf(k) < 0) return;
+          ((out[m[1]] = out[m[1]] || {})[k] = out[m[1]][k] || []).push([mes, cat, secReais_(r[c])]);
+        });
+      });
+    });
+  } catch (e) { out.erro = 'Não foi possível ler o orçamento CMDCA: ' + e.message; }
+  return out;
+}
+
+function secCaixa_(chaves) {
+  var out = {};
+  try {
+    var ss = SpreadsheetApp.openById(SEC_PLAN_CAIXA);
+    ss.getSheets().forEach(function (sh) {
+      var k = secChave_(sh.getName()); if (!k || (chaves.indexOf(k) < 0 && !(k === 'alcateias' && chaves.some(function (c) { return /taquara|princesa|ibitipoca/.test(c); })))) return;
+      var v = sh.getRange(1, 1, sh.getLastRow(), Math.min(7, sh.getLastColumn())).getDisplayValues(), mov = [];
+      v.forEach(function (r) { if (/^\d+$/.test(String(r[1]).trim()) && r[2]) mov.push([r[2], r[3], secReais_(r[4])]); });
+      out[k] = { aba: sh.getName(), saldo: Math.round(mov.reduce(function (a, x) { return a + x[2]; }, 0) * 100) / 100, ultimas: mov.slice(-10).reverse() };
+    });
+  } catch (e) { out.erro = 'Não foi possível ler o caixa: ' + e.message; }
+  return out;
 }
 
 /* ===== Lançamento no Paxtu pelo painel ===== */
