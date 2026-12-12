@@ -106,7 +106,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;
 <main id="tela"><div class="load">Carregando...</div></main>
 <script>
 {
-const CORES={'Lobinho':['#D99A00','#7A4A00','#1f6fb2','#fff4d6'],'Escoteiro':['#00853F','#0B3D2A','#FFC800','#e6f2ec'],'Sênior':['#8B1538','#3d0718','#FFC800','#f6e3e8'],'Pioneiro':['#C8102E','#5a0614','#FFC800','#fbe2e6']};
+const CORES={'Lobinho':['#D99A00','#7A4A00','#1f6fb2','#fff4d6'],'Escoteiro':['#00853F','#0B3D2A','#FFC800','#e6f2ec'],'Sênior':['#8B1538','#3d0718','#FFC800','#f6e3e8'],'Pioneiro':['#C8102E','#5a0614','#FFC800','#fbe2e6'],'Filhotes':['#E74E0F','#7a2a06','#FFC800','#fdebe2']};
 const CEIXO={'Habilidades para a vida':'#1f6fb2','Meio Ambiente':'#2e8b3a','Paz e Desenvolvimento':'#1d3d7a','Saúde e bem-estar':'#b5532e'};
 let D=null,sec='',aba='geral',jovemSel=0;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,7 +117,7 @@ function prep2(){
  const it={};D.itens.forEach(i=>{const k=i[0]+'|'+i[1];(it[k]=it[k]||{nome:i[2],min:i[6],lista:[]}).lista.push({id:i[3],tipo:i[4],texto:i[5]})});
  D.bl=bl;D.it=it;
  const hoje=Date.now();
- D.jovens.forEach(j=>{const R=D.ramos[j.ramo],dur=Math.round((R.fim-R.ini)*12);j.dur=dur;j.b=bl[j.cod]||{};
+ D.jovens.forEach(j=>{if(j.ramo==='Filhotes'){j.b={};j.blocosN=0;j.meses=null;j.esperado=null;j.atras=false;j.etapa=0;j.feitos=new Set();return}const R=D.ramos[j.ramo],dur=Math.round((R.fim-R.ini)*12);j.dur=dur;j.b=bl[j.cod]||{};
   j.blocosN=Object.values(j.b).filter(x=>x[6]).length;
   if(j.nasc){const idade=(hoje-j.nasc)/(365.25*864e5);j.idade=Math.floor(idade);j.meses=Math.max(0,Math.min(dur,Math.round((idade-R.ini)*12)))}else{j.meses=null}
   j.esperado=j.meses==null?null:Math.floor(18*j.meses/dur);j.atras=j.esperado!=null&&j.blocosN<j.esperado-1;
@@ -131,6 +131,7 @@ function prep(){
  sec=secs[0]||'';
  document.getElementById('aviso').textContent=secs.length?('Dados do Paxtu'+(D.atualizado?' de '+D.atualizado:'')+'. Nomes de menores: não compartilhe prints fora da chefia.'):'Nenhuma seção liberada para você, ou a coleta ainda não rodou.';
 }
+const ABAS_F=[['geral','Visão geral'],['registros','Registros'],['ninhada','Painel da Ninhada']];
 const ABAS=[['geral','Visão geral'],['etapas','Etapas'],['eixos','Eixos e blocos'],['matriz','Matriz'],['ficha','Ficha do jovem'],['registros','Registros'],['verba','Verba CMDCA']];
 const DIA=864e5,dataBR=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
 const situReg=j=>{if(!j.val)return['Sem validade no Paxtu','am'];const dias=Math.floor((j.val-Date.now())/DIA);return dias<0?['Vencido em '+dataBR(j.val),'vm']:dias<=60?['Vence em '+dataBR(j.val),'am']:['Válido até '+dataBR(j.val),'']};
@@ -213,13 +214,26 @@ function verba(R,js){
  h+=cx?'<div class="card"><h2>Caixa da seção</h2><div class="kpis"><div class="kpi"><div class="v">'+reais(cx.saldo)+'</div><div class="l">Saldo na planilha Orçamento dos Ramos'+(cx.aba==='Alcateias'?' (caixa único das alcateias)':'')+'</div></div></div><table><thead><tr><th>Movimentação</th><th>Dia</th><th>Valor</th></tr></thead><tbody>'+cx.ultimas.map(m=>'<tr><td>'+esc(m[0])+'</td><td>'+esc(m[1])+'</td><td style="color:'+(m[2]<0?'var(--verm)':'var(--c1)')+';font-weight:700">'+reais(m[2])+'</td></tr>').join('')+'</tbody></table><p class="muted">Últimas 10 movimentações.</p></div>':'<div class="card">'+(C.erro?esc(C.erro):'Não achei o caixa desta seção.')+'</div>';
  return h;
 }
+function geralF(R,js){
+ const fr=js.filter(j=>j.freq!=null),baixa=js.filter(j=>j.freq!=null&&j.freq<50),reg=js.filter(j=>{const x=situReg(j);return x[1]==='vm'||(x[1]==='am'&&j.val)});
+ return cards([[js.length,'Filhotes na Ninhada'],[fr.length?Math.round(fr.reduce((s,j)=>s+j.freq,0)/fr.length)+'%':'-','Frequência média (12 meses)'],[reg.length,'Registro vencido ou vencendo']])+
+ '<div class="card"><h2>Pontos de atenção</h2><p><b>Registro vencido ou vencendo em 60 dias</b><br>'+(tags(reg.map(j=>j.nome+' · '+situReg(j)[0].toLowerCase()),'vm')||'<span class="muted">Ninguém</span>')+'</p>'+
+ '<p><b>Frequência abaixo de 50% nos últimos 12 meses</b><br>'+(tags(baixa.map(j=>j.nome+' · '+j.freq+'%'),'am')||'<span class="muted">Ninguém</span>')+'</p></div>'+
+ '<div class="card"><h2>Progressão, presença, atividades e financeiro</h2><p class="muted">Ficam no Painel da Ninhada, com Paco, Tixa, Lipe e Nina lançados direto no Paxtu.</p><button data-a="ninhada" class="on">Abrir o Painel da Ninhada</button></div>';
+}
+function ninhada(){
+ const u=D.ninhadas||'';
+ return '<div class="linha"><a class="tag ok" style="text-decoration:none;padding:8px 12px" href="'+esc(u)+'" target="_blank" rel="noopener">Abrir em nova aba</a><span class="muted">Se o painel não aparecer abaixo, use o botão.</span></div>'+
+ '<iframe src="'+esc(u)+'" title="Painel da Ninhada" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>';
+}
 function render(){
  const js=D.jovens.filter(j=>j.sec===sec).sort((a,b)=>a.nome.localeCompare(b.nome));
- document.getElementById('abas').innerHTML=ABAS.map(a=>'<button data-a="'+a[0]+'" class="'+(a[0]===aba?'on':'')+'">'+a[1]+'</button>').join('');
+ const fil=(D.jovens.find(j=>j.sec===sec)||{}).ramo==='Filhotes',LA=fil?ABAS_F:ABAS;if(!LA.some(x=>x[0]===aba))aba='geral';
+ document.getElementById('abas').innerHTML=LA.map(a=>'<button data-a="'+a[0]+'" class="'+(a[0]===aba?'on':'')+'">'+a[1]+'</button>').join('');
  if(!js.length){document.getElementById('tela').innerHTML='<div class="card">Sem jovens para mostrar.</div>';return}
  const ramo=js[0].ramo,R=D.ramos[ramo],c=CORES[ramo],st=document.documentElement.style;
- document.getElementById('subt').innerHTML='<span class="tag" style="background:'+({'Lobinho':'var(--lobinho)','Escoteiro':'var(--escoteiro)','Sênior':'var(--senior)','Pioneiro':'var(--pioneiro)'}[ramo])+';color:#fff">'+esc(ramo)+'</span> '+esc(sec)+' · Grupo Escoteiro Padre Anchieta 27/SP';
- document.getElementById('tela').innerHTML={geral,etapas,eixos,matriz,ficha,registros,verba}[aba](R,js);
+ document.getElementById('subt').innerHTML='<span class="tag" style="background:'+({'Lobinho':'var(--lobinho)','Escoteiro':'var(--escoteiro)','Sênior':'var(--senior)','Pioneiro':'var(--pioneiro)','Filhotes':'#E74E0F'}[ramo])+';color:#fff">'+esc(ramo)+'</span> '+esc(sec)+' · Grupo Escoteiro Padre Anchieta 27/SP';
+ document.getElementById('tela').innerHTML=(fil?{geral:geralF,registros,ninhada}:{geral,etapas,eixos,matriz,ficha,registros,verba})[aba](R,js);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.a){aba=b.dataset.a;render()}if(b&&b.dataset.lanc)lancar(b)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bl){d.open?abertos.add(+d.dataset.bl):abertos.delete(+d.dataset.bl)}},true);

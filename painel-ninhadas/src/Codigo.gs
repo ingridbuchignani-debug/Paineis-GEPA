@@ -15,7 +15,8 @@ function doGet() {
   }
   registrarAcesso_(email, 'Acesso');
   return HtmlService.createTemplateFromFile('Painel').evaluate().setTitle('Painel das Ninhadas - ' + CONFIG.NOME_CURTO)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 function chefia_() {
   var lista = [];

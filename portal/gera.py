@@ -18,6 +18,7 @@ I={'cam':'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2
 'book':'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
 'folder':'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
 'lib':'<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+'flag':'<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
 'id':'<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/>'}
 SETA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>'
 CSS='''*{box-sizing:border-box}html,body{height:100%}
@@ -57,7 +58,7 @@ def pagina(h1,sub,sec,cards,links,nota):
      '<p class="n">'+nota+'</p></body></html>')
 ini=pagina('PAINÉIS DO <em>GEPA</em>','Todos os painéis do grupo em um só lugar','Painéis',[
  card(A,'#00853F',ic(I['users'],'#00853F'),'Painel','Adulto Voluntário','Formação, acompanhamento, certificados e calendário do grupo.','Abrir painel'),
- card(N,'#E74E0F','<img src="'+FIL+'" alt="">','Painel','Ninhadas','Filhotes, atividades, presença, financeiro e Pergunte.','Abrir painel'),
+ card(A+'?p=secoes','#004B8D',ic(I['flag'],'#004B8D'),'Painel','Seções','Progressão do programa novo, registros e verba CMDCA de cada seção.','Abrir painel'),
  card(L,'#0072BB',ic(I['bag'],'#0072BB'),'Painel','Loja','Vendas, estoque, encomendas e notas fiscais.','Abrir painel'),
  card(C,'#B07800',ic(I['map'],'#B07800'),'Painel','Caça ao Tesouro','Gerador de caças e jogos por ramo e nível.','Abrir painel'),
  card(F,'#8B1538',ic(I['cam'],'#8B1538'),'Site','Fotos do GEPA','Álbuns das atividades para associados e famílias. Entra com o registro ou o e-mail cadastrado.','Abrir fotos').replace('class="c"','class="c w"',1)],

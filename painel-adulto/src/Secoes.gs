@@ -10,8 +10,11 @@ var SEC_RAMOS = {
   'Lobinho': { ini: 6.5, fim: 11, etapas: [['Pata-Tenra', 0], ['Saltador', 4], ['Rastreador', 8], ['Caçador', 13]] },
   'Escoteiro': { ini: 11, fim: 15, etapas: [['Pistas', 0], ['Trilha', 4], ['Rumo', 8], ['Travessia', 13]] },
   'Sênior': { ini: 15, fim: 18, etapas: [['Escalada', 0], ['Conquista', 6], ['Azimute', 12]] },
-  'Pioneiro': { ini: 18, fim: 21, etapas: [['Descoberta', 0], ['Destino', 6], ['Horizonte', 12]] }
+  'Pioneiro': { ini: 18, fim: 21, etapas: [['Descoberta', 0], ['Destino', 6], ['Horizonte', 12]] },
+  'Filhotes': { ini: 5, fim: 6.5, etapas: [] }
 };
+/* Ninhadas: progressão, presença, atividades e financeiro ficam no Painel das Ninhadas, aberto por dentro desta página */
+var SEC_URL_NINHADAS = 'https://script.google.com/a/macros/escoteiros.org.br/s/AKfycbwzGauJGiYqW-WtKePZVQVoan5N9dyuq1OESEgVGsSYzcd3y5q3un2O7XYPexo_CnOc3w/exec';
 var SEC_EIXO = { 15: 'Habilidades para a vida', 16: 'Habilidades para a vida', 17: 'Habilidades para a vida', 18: 'Habilidades para a vida',
   19: 'Meio Ambiente', 20: 'Meio Ambiente', 21: 'Meio Ambiente', 22: 'Meio Ambiente',
   23: 'Paz e Desenvolvimento', 24: 'Paz e Desenvolvimento', 25: 'Paz e Desenvolvimento', 26: 'Paz e Desenvolvimento', 27: 'Paz e Desenvolvimento',
@@ -54,7 +57,7 @@ function secLerBloco_(h) {
   return { nome: nome, minimo: minimo, itens: itens };
 }
 
-/* Rotina: lê as seções (menos Ninhadas), uma de cada vez, continuando de onde parou */
+/* Rotina: lê as seções (nas Ninhadas, só jovens, registro e frequência), uma de cada vez, continuando de onde parou */
 function coletarSecoes() {
   var p = PropertiesService.getScriptProperties(), ini = Date.now();
   apagarTriggers_('coletarSecoes');
@@ -75,7 +78,7 @@ function coletarSecoes() {
     for (var i = 0; i < cods.length; i++) {
       if (Date.now() - ini > 270000) break;
       var cod = cods[i];
-      var reqs = []; for (var b = 15; b <= 32; b++) reqs.push({ url: PAXTU + '/associado/modal-eixo?id=' + b + '&type=block&associateId=' + cod, headers: hd, muteHttpExceptions: true, followRedirects: false });
+      var reqs = []; if (ramo !== 'Filhotes') for (var b = 15; b <= 32; b++) reqs.push({ url: PAXTU + '/associado/modal-eixo?id=' + b + '&type=block&associateId=' + cod, headers: hd, muteHttpExceptions: true, followRedirects: false });
       reqs.push({ url: PAXTU + '/associado/perfil', method: 'post', payload: { associate_code: cod, _token: tk }, headers: { 'Cookie': ck, 'User-Agent': 'Mozilla/5.0 PainelEscoteiro' }, muteHttpExceptions: true, followRedirects: false });
       var res = UrlFetchApp.fetchAll(reqs), perf = res.pop().getContentText();
       mapa[cod].nome = pxCampo_(perf, 'associate-name') || mapa[cod].nome;
@@ -102,12 +105,12 @@ function coletarSecoes() {
   else { p.deleteProperty('SEC_FILA'); p.deleteProperty('SEC_FEITOS'); p.setProperty('SEC_FIM', String(Date.now())); CacheService.getScriptCache().remove('sec_dados'); console.log('Seções: coleta concluída'); }
 }
 
-/* Jovens de cada seção (equipes ativas), com nome, menos Ninhadas */
+/* Jovens de cada seção (equipes ativas), com nome, Ninhadas incluídas */
 function secMapa_(jar, tk) {
   var MS = pxMapaSecoes_(jar, tk), mapa = {}, fila = [];
   var hd = { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': tk, 'Accept': 'application/json, text/html' };
   MS.secs.forEach(function (s) {
-    var ramo = ramoDaSecao_(s.nome); if (!ramo || ramo === 'Filhotes') return;
+    var ramo = ramoDaSecao_(s.nome); if (!ramo) return;
     var d = seguir_(jar, PAXTU + '/se%C3%A7%C3%A3o/detalhes', { method: 'post', payload: { _token: tk, id: s.id } }).r.getContentText();
     var times = (d.match(/data-team-id="?(\d+)/g) || []).map(function (x) { return x.match(/\d+/)[0]; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
     var n = 0;
@@ -189,7 +192,7 @@ function dadosSecoes() {
   var fim = +PropertiesService.getScriptProperties().getProperty('SEC_FIM') || 0;
   var val = secValidades_(); jovens.forEach(function (j) { j.val = val[secNorm_(j.nome)] || null; });
   var chaves = [], secMap = {}; jovens.forEach(function (j) { var k = secChave_(j.sec); secMap[j.sec] = k; if (k && chaves.indexOf(k) < 0) chaves.push(k); });
-  return { jovens: jovens, blocos: blocos, itens: itens, ramos: SEC_RAMOS, eixos: SEC_EIXO, atualizado: fim ? Utilities.formatDate(new Date(fim), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : '',
+  return { ninhadas: SEC_URL_NINHADAS, jovens: jovens, blocos: blocos, itens: itens, ramos: SEC_RAMOS, eixos: SEC_EIXO, atualizado: fim ? Utilities.formatDate(new Date(fim), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : '',
     chaves: secMap, verba: secVerba_(chaves), caixa: secCaixa_(chaves) };
 }
 
