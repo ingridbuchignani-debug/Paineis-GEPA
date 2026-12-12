@@ -70,6 +70,57 @@ header h1,header small{text-shadow:0 1px 2px rgba(0,0,0,.35)}nav button .ic{marg
 </style>
 </head>
 <body>
+<style>
+#gepaBarra{position:fixed;top:0;left:0;height:4px;width:0;z-index:99999;background:linear-gradient(90deg,#00853F,#7AB929,#FFC800,#0072BB);box-shadow:0 0 6px rgba(0,0,0,.25);opacity:0;transition:width .35s ease,opacity .3s ease;pointer-events:none}
+#gepaBarraAviso{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;background:#14241B;color:#fff;font:600 13px Montserrat,Arial,sans-serif;padding:7px 14px;border-radius:999px;display:none;pointer-events:none}
+</style>
+<div id="gepaBarra" role="progressbar" aria-label="Carregando"></div><div id="gepaBarraAviso">Ainda carregando, o Paxtu pode estar lento</div>
+<script>
+(function () {
+  try {
+    if (!window.google || !google.script || window.__gepaBarra) return;
+    window.__gepaBarra = 1;
+    var bar = document.getElementById('gepaBarra'), aviso = document.getElementById('gepaBarraAviso');
+    var n = 0, passo = null, lento = null, w = 0;
+    function liga() {
+      n++; if (n > 1) return;
+      clearTimeout(lento); clearInterval(passo); w = 8;
+      bar.style.transition = 'none'; bar.style.width = '0'; bar.offsetWidth; bar.style.transition = '';
+      bar.style.opacity = '1'; bar.style.width = w + '%';
+      passo = setInterval(function () { w += (90 - w) * 0.08; bar.style.width = w + '%'; }, 400);
+      lento = setTimeout(function () { aviso.style.display = 'block'; }, 8000);
+    }
+    function desliga() {
+      n = Math.max(0, n - 1); if (n) return;
+      clearInterval(passo); clearTimeout(lento); aviso.style.display = 'none';
+      bar.style.width = '100%';
+      setTimeout(function () { if (!n) { bar.style.opacity = '0'; } }, 350);
+    }
+    var d = Object.getOwnPropertyDescriptor(google.script, 'run');
+    if (!d) return;
+    var base = function () { return d.get ? d.get.call(google.script) : d.value; };
+    function embrulha(r, ok, erro, obj) {
+      return new Proxy(r, {
+        get: function (o, k) {
+          if (k === 'withSuccessHandler') return function (h) { return embrulha(o.withSuccessHandler(h), h, erro, obj); };
+          if (k === 'withFailureHandler') return function (h) { return embrulha(o.withFailureHandler(h), ok, h, obj); };
+          if (k === 'withUserObject') return function (u) { return embrulha(o.withUserObject(u), ok, erro, u); };
+          var v = o[k];
+          if (typeof v !== 'function') return v;
+          return function () {
+            liga();
+            var r2 = o.withSuccessHandler(function () { desliga(); if (ok) return ok.apply(this, arguments); })
+              .withFailureHandler(function (e) { desliga(); if (erro) return erro.apply(this, arguments); console.error(e); });
+            return r2[k].apply(r2, arguments);
+          };
+        }
+      });
+    }
+    Object.defineProperty(google.script, 'run', { configurable: true, get: function () { return embrulha(base(), null, null, undefined); } });
+  } catch (e) { console.log('Barra de carregamento desligada: ' + e.message); }
+})();
+</script>
+
 <header>
   <div class="marca"><div><h1>Painel das Ninhadas</h1><small>Ramo Filhotes · <?!= CONFIG.NOME_GRUPO ?> · <span id="hoje"></span></small></div></div>
   <div class="marca"><select id="filtro" onchange="render()"><option value="">Todas</option><? Object.keys(CONFIG.SECOES_PAXTU).forEach(function (n) { ?><option><?= n ?></option><? }); ?></select></div>
