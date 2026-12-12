@@ -350,6 +350,7 @@ function planilhaSecao(sec) {
     calendario: cal ? secPlCal_(val(cal), +((cal.getName().match(/\d{4}/) || [new Date().getFullYear()])[0])) : null,
     financeiro: secPlFin_(val(acha(/^financeiro/)[0])), inventario: secPlInv_(val(acha(/^inventario/)[0])),
     patrulhas: secPlPat_(val(acha(/^cargos/)[0])), inspecao: secPlInsp_(val(acha(/^inspecao/)[0])) };
+  try { out.encargos = secEncHist_(sec, out.patrulhas); } catch (e) { out.encargos = null; }
   var j = JSON.stringify(out); if (j.length < 95000) cache.put(ck, j, 600);
   return out;
 }
@@ -474,4 +475,30 @@ function lancarCaixaSecao(sec, l) {
   lg.appendRow([new Date(), Session.getActiveUser().getEmail(), sec, 'Caixa: ' + caixa, desc, valor, '', 'Gravado na planilha da seção']);
   CacheService.getScriptCache().remove('secpl_' + m[1]);
   return { ok: true };
+}
+
+/* Histórico de encargos: cada leitura da planilha registra os encargos de cada jovem (sede, campo, monitor e submonitor) */
+function secEncHist_(sec, pats) {
+  if (!pats) return null;
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Seções · Encargos');
+  if (!sh) { sh = ss.insertSheet('Seções · Encargos'); sh.appendRow(['Seção', 'Jovem', 'Encargo', 'Onde', 'Primeira vez', 'Última vez']); sh.hideSheet(); }
+  var v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [], idx = {}, hoje = new Date();
+  v.forEach(function (r, i) { idx[[r[0], secNorm_(r[1]), secNorm_(r[2]), r[3]].join('|')] = i; });
+  var novos = [], vistos = {};
+  var add = function (nome, enc, onde) {
+    enc = String(enc || '').replace(/\s+/g, ' ').trim(); if (!enc || enc === '?' || /^todos$/i.test(nome)) return;
+    var k = [sec, secNorm_(nome), secNorm_(enc), onde].join('|'); if (vistos[k]) return; vistos[k] = 1;
+    if (idx[k] != null) v[idx[k]][5] = hoje; else novos.push([sec, nome, enc, onde, hoje, hoje]);
+  };
+  pats.forEach(function (p) { p.membros.forEach(function (m) {
+    if (/sub/i.test(m.cargo)) add(m.nome, 'Submonitor', 'Patrulha'); else if (/monitor/i.test(m.cargo)) add(m.nome, 'Monitor', 'Patrulha');
+    String(m.sede || '').split(/\s*[\/,]\s*|\s+e\s+/).forEach(function (e) { add(m.nome, e, 'Sede'); });
+    String(m.campo || '').split(/\s*[\/,]\s*|\s+e\s+/).forEach(function (e) { add(m.nome, e, 'Campo'); });
+  }); });
+  if (v.length) sh.getRange(2, 1, v.length, 6).setValues(v);
+  if (novos.length) sh.getRange(sh.getLastRow() + 1, 1, novos.length, 6).setValues(novos);
+  var out = {};
+  v.concat(novos).forEach(function (r) { if (r[0] !== sec) return; var k = secNorm_(r[1]); (out[k] = out[k] || { nome: r[1], enc: [] });
+    var e = secNorm_(r[2]).replace(/a$/, 'o'); if (out[k].enc.indexOf(e) < 0) out[k].enc.push(e); });
+  return out;
 }
