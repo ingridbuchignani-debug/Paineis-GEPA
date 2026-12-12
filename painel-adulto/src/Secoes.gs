@@ -193,7 +193,37 @@ function dadosSecoes() {
   var val = secValidades_(); jovens.forEach(function (j) { j.val = val[secNorm_(j.nome)] || null; });
   var chaves = [], secMap = {}; jovens.forEach(function (j) { var k = secChave_(j.sec); secMap[j.sec] = k; if (k && chaves.indexOf(k) < 0) chaves.push(k); });
   return { ninhadas: SEC_URL_NINHADAS, jovens: jovens, blocos: blocos, itens: itens, ramos: SEC_RAMOS, eixos: SEC_EIXO, atualizado: fim ? Utilities.formatDate(new Date(fim), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : '',
-    chaves: secMap, verba: secVerba_(chaves), caixa: secCaixa_(chaves) };
+    chaves: secMap, verba: secVerba_(chaves), caixa: secCaixa_(chaves), abas: secAbasLer_(pode) };
+}
+
+/* Abas de cada seção: a chefia escolhe quais aparecem, a ordem e cria abas próprias (link de planilha, documento ou página do Google) */
+var SEC_ABA_CFG = 'Seções · Abas';
+function secAbasLer_(pode) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SEC_ABA_CFG), o = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+    if (!r[0] || (pode && !pode(r[0]))) return;
+    try { o[r[0]] = JSON.parse(r[1]); } catch (e) {}
+  });
+  return o;
+}
+function salvarAbasSecao(sec, cfg) {
+  if (!acessoOk_()) throw new Error('Acesso não autorizado');
+  sec = String(sec || ''); var perm = secPermitidas_();
+  if (!sec || (perm && perm.indexOf(sec) < 0)) throw new Error('Você não tem acesso a esta seção.');
+  cfg = cfg || {};
+  var id = function (v) { return String(v || '').replace(/[^\w-]/g, '').slice(0, 40); };
+  var lista = function (l) { return (Array.isArray(l) ? l : []).slice(0, 40).map(id).filter(String); };
+  var proprias = (Array.isArray(cfg.proprias) ? cfg.proprias : []).slice(0, 12).map(function (x) {
+    var url = String(x && x.url || '').trim();
+    if (!/^https:\/\/(docs|drive|sites|calendar|script)\.google\.com\//.test(url)) throw new Error('Use um link de planilha, documento, pasta, agenda ou página do Google.');
+    return { id: id(x.id) || ('c' + Date.now()), nome: String(x.nome || 'Aba').replace(/[<>]/g, '').slice(0, 40), url: url.slice(0, 500) };
+  });
+  var limpo = { ordem: lista(cfg.ordem), ocultas: lista(cfg.ocultas), proprias: proprias };
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(SEC_ABA_CFG);
+  if (!sh) { sh = ss.insertSheet(SEC_ABA_CFG); sh.appendRow(['Seção', 'Configuração', 'Atualizado em', 'Por']); sh.hideSheet(); }
+  var v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [], linha = [sec, JSON.stringify(limpo), new Date(), Session.getActiveUser().getEmail()];
+  for (var i = 0; i < v.length; i++) if (v[i][0] === sec) { sh.getRange(i + 2, 1, 1, 4).setValues([linha]); return limpo; }
+  sh.appendRow(linha); return limpo;
 }
 
 /* ===== Registro, Verba CMDCA e caixa da seção ===== */

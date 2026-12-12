@@ -1,0 +1,18 @@
+<? if (EMBED) { ?>
+<style>header,#nav{display:none!important}</style>
+<script>
+(function () {
+  function abre(a, s) {
+    try {
+      var f = document.getElementById('filtro');
+      if (f && s != null) { for (var i = 0; i < f.options.length; i++) { var o = f.options[i]; if (o.value === s || o.text === s) { f.value = o.value; break; } } }
+      if (a && typeof ABAS !== 'undefined' && ABAS.some(function (x) { return x[0] === a; })) { ABA = a; SEL = null; }
+      render();
+    } catch (e) {}
+  }
+  window.addEventListener('message', function (e) { var d = e.data || {}; if (d.gepaAba || d.gepaSecao != null) abre(d.gepaAba, d.gepaSecao); });
+  var s0 = <?!= JSON.stringify(SECAO) ?>;
+  if (s0) setTimeout(function () { abre(null, s0); }, 0);
+})();
+</script>
+<? } ?>

@@ -5,7 +5,7 @@ var DOMINIO = CONFIG.DOMINIO;
 var DIAS_ = ['Domingo', '2ª Feira', '3ª Feira', '4ª Feira', '5ª Feira', '6ª Feira', 'Sábado'];
 var TZ = 'America/Sao_Paulo';
 
-function doGet() {
+function doGet(e) {
   var email = (Session.getActiveUser().getEmail() || '').toLowerCase();
   if (!acessoOk_(email)) {
     registrarAcesso_(email, 'Negado');
@@ -14,7 +14,8 @@ function doGet() {
       .setTitle('Painel das Ninhadas - ' + CONFIG.NOME_CURTO);
   }
   registrarAcesso_(email, 'Acesso');
-  return HtmlService.createTemplateFromFile('Painel').evaluate().setTitle('Painel das Ninhadas - ' + CONFIG.NOME_CURTO)
+  var t = HtmlService.createTemplateFromFile('Painel'); var pr = (e && e.parameter) || {}; t.EMBED = pr.embed ? 1 : 0; t.SECAO = String(pr.secao || '').replace(/[^\w À-ú-]/g, '').slice(0, 40);
+  return t.evaluate().setTitle('Painel das Ninhadas - ' + CONFIG.NOME_CURTO)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

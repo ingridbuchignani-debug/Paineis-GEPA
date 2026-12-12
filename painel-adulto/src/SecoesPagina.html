@@ -65,6 +65,11 @@ ul.al{padding-left:18px;margin:0} ul.al li{margin:5px 0} ul.al a{color:var(--tex
 .ic{vertical-align:-3px;margin-right:6px;flex:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 th{color:var(--verde-texto)}nav button{opacity:.95}nav button .ic{margin-right:5px}
+nav button.on{color:var(--rc,var(--verde))}
+nav button.cfgbtn{margin-left:auto;opacity:.9;font-weight:600;border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:6px 11px;margin-bottom:6px}
+.cfgl{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eee}.cfgl span{flex:1}.cfgl button{border:1px solid #ccd;background:#fff;border-radius:6px;padding:3px 9px;cursor:pointer;font:inherit}
+#cfgCaixa .linha button,#cfgCaixa button[data-cadd]{border:1px solid #c9d3cc;background:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;color:#14241B}#cfgCaixa button.on{background:var(--rc,var(--verde));border-color:var(--rc,var(--verde));color:#fff}
+#cfgCaixa input[type=text],#cfgCaixa input[type=url]{width:100%;padding:8px;border:1px solid #ccd;border-radius:8px;font:inherit;margin:4px 0}
 </style>
 <style>
 :root{--c1:var(--verde);--c2:var(--verde-texto);--c3:var(--sol);--cl:var(--verde-claro);--verm:var(--vermelho);--sub:var(--cinza);--zebra:#f8fbf9}
@@ -155,6 +160,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;
 </header><div class="faixa"><i style="background:var(--verde)"></i><i style="background:var(--broto)"></i><i style="background:var(--sol)"></i><i style="background:var(--agua)"></i><i style="background:var(--estrela)"></i></div>
 <div id="aviso" class="muted" style="padding:8px 22px;background:#fffbe6">Carregando os dados do Paxtu...</div>
 <main id="tela"><div class="load">Carregando...</div></main>
+<div id="ninhBox" style="display:none;padding:0 16px 16px"><div class="linha" style="margin:12px 0"><a id="ninhAbrir" class="tag ok" style="text-decoration:none;padding:8px 12px" target="_blank" rel="noopener">Abrir em nova aba</a><span class="muted">Se o painel não aparecer abaixo, use o botão.</span></div><iframe id="ninhFrame" title="Painel da Ninhada" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe></div>
+<div id="cfgFundo" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;overflow:auto;padding:24px 12px"><div id="cfgCaixa" class="card" style="max-width:560px;margin:0 auto"></div></div>
 <script>
 {
 const CORES={'Lobinho':['#D99A00','#7A4A00','#1f6fb2','#fff4d6'],'Escoteiro':['#00853F','#0B3D2A','#FFC800','#e6f2ec'],'Sênior':['#8B1538','#3d0718','#FFC800','#f6e3e8'],'Pioneiro':['#C8102E','#5a0614','#FFC800','#fbe2e6'],'Filhotes':['#E74E0F','#7a2a06','#FFC800','#fdebe2']};
@@ -183,7 +190,8 @@ function prep(){
  sec=secs[0]||'';
  document.getElementById('aviso').textContent=secs.length?('Dados do Paxtu'+(D.atualizado?' de '+D.atualizado:'')+'. Nomes de menores: não compartilhe prints fora da chefia.'):'Nenhuma seção liberada para você, ou a coleta ainda não rodou.';
 }
-const ABAS_F=[['geral','Visão geral'],['registros','Registros'],['ninhada','Painel da Ninhada']];
+const ABAS_N=[['n_geral','Visão geral'],['n_filhotes','Filhotes'],['n_ficha','Ficha do Filhote'],['n_progressao','Progressão'],['n_presenca','Presença'],['n_atividades','Atividades'],['n_financeiro','Financeiro'],['n_cmdca','Verba CMDCA'],['n_documentos','Documentos'],['n_pergunte','Pergunte'],['n_biblioteca','Biblioteca UEB'],['registros','Registros'],['geral','Resumo da seção']];
+const OCULTAS_PADRAO={Filhotes:['geral']};
 const ABAS=[['geral','Visão geral'],['etapas','Etapas'],['eixos','Eixos e blocos'],['matriz','Matriz'],['ficha','Ficha do jovem'],['registros','Registros'],['verba','Verba CMDCA']];
 const DIA=864e5,dataBR=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
 const situReg=j=>{if(!j.val)return['Sem validade no Paxtu','am'];const dias=Math.floor((j.val-Date.now())/DIA);return dias<0?['Vencido em '+dataBR(j.val),'vm']:dias<=60?['Vence em '+dataBR(j.val),'am']:['Válido até '+dataBR(j.val),'']};
@@ -271,24 +279,74 @@ function geralF(R,js){
  return cards([[js.length,'Filhotes na Ninhada'],[fr.length?Math.round(fr.reduce((s,j)=>s+j.freq,0)/fr.length)+'%':'-','Frequência média (12 meses)'],[reg.length,'Registro vencido ou vencendo']])+
  '<div class="card"><h2>Pontos de atenção</h2><p><b>Registro vencido ou vencendo em 60 dias</b><br>'+(tags(reg.map(j=>j.nome+' · '+situReg(j)[0].toLowerCase()),'vm')||'<span class="muted">Ninguém</span>')+'</p>'+
  '<p><b>Frequência abaixo de 50% nos últimos 12 meses</b><br>'+(tags(baixa.map(j=>j.nome+' · '+j.freq+'%'),'am')||'<span class="muted">Ninguém</span>')+'</p></div>'+
- '<div class="card"><h2>Progressão, presença, atividades e financeiro</h2><p class="muted">Ficam no Painel da Ninhada, com Paco, Tixa, Lipe e Nina lançados direto no Paxtu.</p><button data-a="ninhada" class="on">Abrir o Painel da Ninhada</button></div>';
+ '';
 }
-function ninhada(){
- const u=D.ninhadas||'';
- return '<div class="linha"><a class="tag ok" style="text-decoration:none;padding:8px 12px" href="'+esc(u)+'" target="_blank" rel="noopener">Abrir em nova aba</a><span class="muted">Se o painel não aparecer abaixo, use o botão.</span></div>'+
- '<iframe src="'+esc(u)+'" title="Painel da Ninhada" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>';
+function abasDe(sec,ramo){
+ const base=(ramo==='Filhotes'?ABAS_N:ABAS).map(a=>a.slice());const cfg=(D.abas||{})[sec]||{};
+ (cfg.proprias||[]).forEach(p=>base.push(['p_'+p.id,p.nome,p.url]));
+ const ord=cfg.ordem||[];base.sort((a,b)=>{const ia=ord.indexOf(a[0]),ib=ord.indexOf(b[0]);return (ia<0?999:ia)-(ib<0?999:ib)});
+ const oc=cfg.ocultas||OCULTAS_PADRAO[ramo]||[];
+ return {todas:base,visiveis:base.filter(a=>oc.indexOf(a[0])<0),ocultas:oc};
 }
+function embedUrl(u){
+ let m=u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)[^#]*(#gid=(\d+))?/);if(m)return 'https:\/\/docs.google.com/spreadsheets/d/'+m[1]+'/htmlview'+(m[3]?'?gid='+m[3]:'');
+ m=u.match(/docs\.google\.com\/(document|presentation)\/d\/([\w-]+)/);if(m)return 'https:\/\/docs.google.com/'+m[1]+'/d/'+m[2]+'/preview';
+ m=u.match(/drive\.google\.com\/drive\/folders\/([\w-]+)/);if(m)return 'https:\/\/drive.google.com/embeddedfolderview?id='+m[1]+'#list';
+ return u;
+}
+function propria(a){
+ return '<div class="linha" style="margin-bottom:10px"><a class="tag ok" style="text-decoration:none;padding:8px 12px" href="'+esc(a[2])+'" target="_blank" rel="noopener">Abrir em nova aba (para editar)</a><span class="muted">Aba criada pela chefia da seção.</span></div><iframe src="'+esc(embedUrl(a[2]))+'" title="'+esc(a[1])+'" style="width:100%;height:calc(100vh - 250px);min-height:520px;border:0;border-radius:12px;background:#fff"></iframe>';
+}
+let ninhSec='';
+function postaTodos(w,msg,d){try{w.postMessage(msg,'*')}catch(e){}if(d<4){try{for(let i=0;i<w.frames.length;i++)postaTodos(w.frames[i],msg,d+1)}catch(e){}}}
+function ninhAba(id){
+ const fr=document.getElementById('ninhFrame'),u=(D.ninhadas||'')+'?embed=1&secao='+encodeURIComponent(sec);
+ document.getElementById('ninhAbrir').href=D.ninhadas||'';
+ if(!fr.getAttribute('src')){fr.src=u;ninhSec=sec}
+ const msg={gepaAba:id.slice(2),gepaSecao:sec};
+ [0,1500,4000,8000].forEach(t=>setTimeout(()=>{if(fr.contentWindow)postaTodos(fr.contentWindow,msg,0)},t));
+}
+function abreCfg(){
+ const ramo=(D.jovens.find(j=>j.sec===sec)||{}).ramo,A=abasDe(sec,ramo);
+ window.__cfg={lista:A.todas.map(a=>({id:a[0],nome:a[1],url:a[2]||'',vis:A.ocultas.indexOf(a[0])<0}))};
+ desenhaCfg();document.getElementById('cfgFundo').style.display='block';
+}
+function desenhaCfg(){
+ const L=window.__cfg.lista;
+ document.getElementById('cfgCaixa').innerHTML='<h2>Abas da seção '+esc(sec)+'</h2><p class="muted">Marque as abas que aparecem e mude a ordem. Vale para toda a chefia desta seção.</p>'+
+ L.map((a,i)=>'<div class="cfgl"><input type="checkbox" data-cv="'+i+'"'+(a.vis?' checked':'')+' aria-label="Mostrar '+esc(a.nome)+'"><span>'+esc(a.nome)+(a.url?' <small class="muted">(aba própria)</small>':'')+'</span><button data-cu="'+i+'" aria-label="Subir">&#9650;</button><button data-cd="'+i+'" aria-label="Descer">&#9660;</button>'+(a.url?'<button data-cx="'+i+'">Excluir</button>':'')+'</div>').join('')+
+ '<h3 style="margin-top:16px">Nova aba própria</h3><input type="text" id="cfgNome" maxlength="40" placeholder="Nome da aba (ex.: Super Planilha)"><input type="url" id="cfgUrl" placeholder="Link da planilha, documento, pasta ou página do Google"><button data-cadd="1" class="on" style="margin-top:4px">Adicionar aba</button>'+
+ '<div class="linha" style="margin-top:16px;justify-content:flex-end"><button data-cfec="1">Cancelar</button><button data-csal="1" class="on">Salvar</button></div><p id="cfgMsg" class="muted"></p>';
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!window.__cfg)return;const L=window.__cfg.lista;
+ if(b.dataset.cu){const i=+b.dataset.cu;if(i>0){[L[i-1],L[i]]=[L[i],L[i-1]];desenhaCfg()}}
+ else if(b.dataset.cd){const i=+b.dataset.cd;if(i<L.length-1){[L[i+1],L[i]]=[L[i],L[i+1]];desenhaCfg()}}
+ else if(b.dataset.cx){L.splice(+b.dataset.cx,1);desenhaCfg()}
+ else if(b.dataset.cadd){const n=document.getElementById('cfgNome').value.trim(),u=document.getElementById('cfgUrl').value.trim();if(!n||!/^https:\/\/(docs|drive|sites|calendar|script)\.google\.com\//.test(u)){document.getElementById('cfgMsg').textContent='Informe o nome e um link do Google (planilha, documento, pasta ou página).';return}L.push({id:'p_c'+Date.now(),nome:n,url:u,vis:true});desenhaCfg()}
+ else if(b.dataset.cfec){document.getElementById('cfgFundo').style.display='none';window.__cfg=null}
+ else if(b.dataset.csal){
+  const cfg={ordem:L.map(a=>a.id),ocultas:L.filter(a=>!a.vis).map(a=>a.id),proprias:L.filter(a=>a.url).map(a=>({id:a.id.replace(/^p_/,''),nome:a.nome,url:a.url}))};
+  cfg.ordem=cfg.ordem.map(x=>x);document.getElementById('cfgMsg').textContent='Salvando...';
+  google.script.run.withSuccessHandler(r=>{const ids=r.proprias.map(p=>p.id);D.abas=D.abas||{};D.abas[sec]=r;document.getElementById('cfgFundo').style.display='none';window.__cfg=null;render();toast('Abas salvas.')}).withFailureHandler(er=>{document.getElementById('cfgMsg').textContent='Não foi possível salvar: '+(er&&er.message||er)}).salvarAbasSecao(sec,cfg);
+ }
+},true);
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.cv!=null&&window.__cfg){window.__cfg.lista[+e.target.dataset.cv].vis=e.target.checked}});
 function render(){
  const js=D.jovens.filter(j=>j.sec===sec).sort((a,b)=>a.nome.localeCompare(b.nome));
- const fil=(D.jovens.find(j=>j.sec===sec)||{}).ramo==='Filhotes',LA=fil?ABAS_F:ABAS;if(!LA.some(x=>x[0]===aba))aba='geral';
- document.getElementById('abas').innerHTML=LA.map(a=>'<button data-a="'+a[0]+'" class="'+(a[0]===aba?'on':'')+'">'+a[1]+'</button>').join('');
+ const ramoS=(D.jovens.find(j=>j.sec===sec)||{}).ramo,fil=ramoS==='Filhotes',AB=abasDe(sec,ramoS),LA=AB.visiveis;if(!LA.some(x=>x[0]===aba))aba=(LA[0]||['geral'])[0];
+ document.getElementById('abas').innerHTML=LA.map(a=>'<button data-a="'+a[0]+'" class="'+(a[0]===aba?'on':'')+'">'+esc(a[1])+'</button>').join('')+'<button data-cfg="1" class="cfgbtn">Personalizar abas</button>';
+ {const HEAD={Filhotes:['#D9480B','#7a2a06','#E74E0F'],Lobinho:['#A86E00','#5a3a00','#A86E00'],Escoteiro:['#00853F','#004B8D','#00853F'],'Sênior':['#8B1538','#3d0718','#8B1538'],Pioneiro:['#C8102E','#5a0614','#C8102E']},c=HEAD[ramoS]||HEAD.Escoteiro;document.querySelector('header').style.background='linear-gradient(90deg,'+c[0]+' 0%,'+c[0]+' 40%,'+c[1]+' 100%)';document.documentElement.style.setProperty('--rc',c[2]);}
+ const isN=aba.slice(0,2)==='n_';document.getElementById('ninhBox').style.display=isN?'block':'none';document.getElementById('tela').style.display=isN?'none':'';
+ if(isN){if(js.length)ninhAba(aba);}
  if(!js.length){document.getElementById('tela').innerHTML='<div class="card">Sem jovens para mostrar.</div>';return}
  const ramo=js[0].ramo,R=D.ramos[ramo],c=CORES[ramo],st=document.documentElement.style;
  {const lg=document.getElementById('logoRamo');if(LOGOS[ramo]){lg.src=LOGOS[ramo];lg.alt='Símbolo do Ramo '+ramo;lg.style.display=''}else lg.style.display='none'}
- document.getElementById('subt').innerHTML='<span class="tag" style="background:'+({'Lobinho':'var(--lobinho)','Escoteiro':'var(--escoteiro)','Sênior':'var(--senior)','Pioneiro':'var(--pioneiro)','Filhotes':'#E74E0F'}[ramo])+';color:#fff">'+esc(ramo)+'</span> '+esc(sec)+' · Grupo Escoteiro Padre Anchieta 27/SP';
- document.getElementById('tela').innerHTML=(fil?{geral:geralF,registros,ninhada}:{geral,etapas,eixos,matriz,ficha,registros,verba})[aba](R,js);
+ document.getElementById('subt').innerHTML='<span class="tag" style="border:1px solid rgba(255,255,255,.7);background:'+({'Lobinho':'var(--lobinho)','Escoteiro':'var(--escoteiro)','Sênior':'var(--senior)','Pioneiro':'var(--pioneiro)','Filhotes':'#E74E0F'}[ramo])+';color:#fff">'+esc(ramo)+'</span> '+esc(sec)+' · Grupo Escoteiro Padre Anchieta 27/SP';
+ if(isN)return;const ap=LA.find(x=>x[0]===aba);if(aba.slice(0,2)==='p_'){document.getElementById('tela').innerHTML=propria(ap);return}
+ document.getElementById('tela').innerHTML=(fil?{geral:geralF,registros}:{geral,etapas,eixos,matriz,ficha,registros,verba})[aba](R,js);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.a){aba=b.dataset.a;render()}if(b&&b.dataset.lanc)lancar(b)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.cfg){abreCfg();return}if(b&&b.dataset.a){aba=b.dataset.a;render()}if(b&&b.dataset.lanc)lancar(b)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bl){d.open?abertos.add(+d.dataset.bl):abertos.delete(+d.dataset.bl)}},true);
 document.addEventListener('change',e=>{if(e.target.id==='selSec'){sec=e.target.value;jovemSel=0;render()}if(e.target.id==='selJ'){jovemSel=+e.target.value;abertos.clear();render()}if(e.target.id==='selAno'){anoV=e.target.value;render()}});
 google.script.run.withSuccessHandler(d=>{D=d;prep();render()}).withFailureHandler(e=>{document.getElementById('aviso').textContent='Não foi possível carregar: '+(e&&e.message||e)}).dadosSecoes();
