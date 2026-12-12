@@ -170,16 +170,17 @@ body.lanc #lanc{display:block}body.lanc #palco,body.lanc #continuo,body.lanc #si
 <button id="bsimp" onclick="simplificado()">Simplificado</button>
 <script>
 var LOGO='__LOGO_GEPA__', LOGO_F='__LOGO_FILHOTES__';
-var EDICAO='Edição 2026/2027 · 09/12/2026 (4ª Feira)';
+var EDICAO='Edição 2026/2027 · 12/12/2026 (Sábado)';
 var PARTES={
  inicio:{g:'Abertura',aba:'INÍCIO',c:'#00853F'},
  adulto:{g:'Parte I · Painel do Adulto Voluntário',aba:'ADULTO',c:'#00853F'},
- ninhadas:{g:'Parte II · Painel das Ninhadas',aba:'NINHADAS',c:'#E74E0F'},
- biblioteca:{g:'Parte III · Biblioteca UEB',aba:'BIBLIOTECA',c:'#004B8D'},
- loja:{g:'Parte IV · Painel da Loja',aba:'LOJA',c:'#0072BB'},
- caca:{g:'Parte V · Caça ao Tesouro',aba:'CAÇA',c:'#B07800'},
- fotos:{g:'Parte VI · Fotos do GEPA',aba:'FOTOS',c:'#8B1538'},
- tecnica:{g:'Parte VII · Ficha técnica',aba:'TÉCNICA',c:'#4A5A52'}};
+ secoes:{g:'Parte II · Painel das Seções',aba:'SEÇÕES',c:'#C8102E'},
+ ninhadas:{g:'Parte III · Painel das Ninhadas',aba:'NINHADAS',c:'#E74E0F'},
+ biblioteca:{g:'Parte IV · Biblioteca UEB',aba:'BIBLIOTECA',c:'#004B8D'},
+ loja:{g:'Parte V · Painel da Loja',aba:'LOJA',c:'#0072BB'},
+ caca:{g:'Parte VI · Caça ao Tesouro',aba:'CAÇA',c:'#B07800'},
+ fotos:{g:'Parte VII · Fotos do GEPA',aba:'FOTOS',c:'#8B1538'},
+ tecnica:{g:'Parte VIII · Ficha técnica',aba:'TÉCNICA',c:'#4A5A52'}};
 var PAGS=[], CAPS=[], cur=0, M=2, Z=1, celular=false;
 function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 function dois(n){return (n<10?'0':'')+n}
@@ -211,7 +212,7 @@ function capa(){var pg=el('div','pg capa');pg.dataset.parte='inicio';
  pg.innerHTML='<div class="grade"></div><div class="moldura"></div><div class="topo"><span>GUIA DE USO E FICHA TÉCNICA</span><span>'+EDICAO.split(' · ')[0].toUpperCase()+'</span></div>'+
  '<div class="meio"><div class="logo"><img src="'+LOGO+'" alt="Logo do GEPA"></div><div class="org">GRUPO ESCOTEIRO PADRE ANCHIETA · 27/SP<small>BOTUCATU · ESCOTEIROS DO BRASIL · REGIÃO SÃO PAULO</small></div><div class="div">✦</div>'+
  '<h1>GUIA DOS <em>PAINÉIS</em><br>DO GEPA</h1><div class="subt">Como usar e como funcionam os painéis do Adulto Voluntário,<br>das Ninhadas, da Loja, da Caça ao Tesouro, da Biblioteca UEB e das Fotos</div></div>'+
- '<div class="partes">'+partes+'</div><div class="rod"><span>Versão de 09/12/2026 (4ª Feira)</span><span>Use sempre a conta @escoteiros.org.br</span></div>';return pg}
+ '<div class="partes">'+partes+'</div><div class="rod"><span>Versão de 12/12/2026 (Sábado)</span><span>Use sempre a conta @escoteiros.org.br</span></div>';return pg}
 function sumarioPag(){var pg=novaPag('inicio'),bd=pg.querySelector('.bd');pg.classList.add('sumpg');
  var h='<div class="cab"><span class="rot">Sumário</span><h2>Neste guia</h2></div>',ult='';
  h+='<a onclick="vai(0)" style="--gc:#00853F"><span class="r">Capa</span><span class="t">Guia dos Painéis do GEPA</span><span class="d"></span><span class="n">01</span></a>';
