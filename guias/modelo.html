@@ -211,7 +211,7 @@ function capa(){var pg=el('div','pg capa');pg.dataset.parte='inicio';
  var partes=Object.keys(PARTES).slice(1).map(function(k){var p=PARTES[k].g.split(' · ');return '<div><b>'+p[0].toUpperCase()+'</b>'+p[1]+'</div>'}).join('');
  pg.innerHTML='<div class="grade"></div><div class="moldura"></div><div class="topo"><span>GUIA DE USO E FICHA TÉCNICA</span><span>'+EDICAO.split(' · ')[0].toUpperCase()+'</span></div>'+
  '<div class="meio"><div class="logo"><img src="'+LOGO+'" alt="Logo do GEPA"></div><div class="org">GRUPO ESCOTEIRO PADRE ANCHIETA · 27/SP<small>BOTUCATU · ESCOTEIROS DO BRASIL · REGIÃO SÃO PAULO</small></div><div class="div">✦</div>'+
- '<h1>GUIA DOS <em>PAINÉIS</em><br>DO GEPA</h1><div class="subt">Como usar e como funcionam os painéis do Adulto Voluntário,<br>das Ninhadas, da Loja, da Caça ao Tesouro, da Biblioteca UEB e das Fotos</div></div>'+
+ '<h1>GUIA DOS <em>PAINÉIS</em><br>DO GEPA</h1><div class="subt">Como usar e como funcionam os painéis do Adulto Voluntário, das Seções,<br>das Ninhadas, da Loja, da Caça ao Tesouro, da Biblioteca UEB e das Fotos</div></div>'+
  '<div class="partes">'+partes+'</div><div class="rod"><span>Versão de 12/12/2026 (Sábado)</span><span>Use sempre a conta @escoteiros.org.br</span></div>';return pg}
 function sumarioPag(){var pg=novaPag('inicio'),bd=pg.querySelector('.bd');pg.classList.add('sumpg');
  var h='<div class="cab"><span class="rot">Sumário</span><h2>Neste guia</h2></div>',ult='';
